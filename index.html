@@ -1,0 +1,2683 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Aranha da Vizinhança 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;700&display=swap">
+<style>
+:root{
+  color-scheme: dark;
+  --noite:#101a33; --painel:#17244a; --texto:#f2f5ff; --suave:#a9b6da;
+  --corda:#ffffff; --ouro:#ffc83d; --sirene:#ff3b4e; --farda:#2d6df6; --verde:#4ce895; --roxo:#b86bff; --ciano:#70d6ff;
+  --titulo:"Barlow Condensed","Arial Narrow",sans-serif;
+  --corpo:"Barlow",system-ui,sans-serif;
+}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--noite);color:var(--texto);font-family:var(--corpo)}
+#jogo{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  background:linear-gradient(#0b1230 0%,#262a63 35%,#4a3a70 60%,#a25a74 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c2{pointer-events:none}
+.lado{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding-block:10px;pointer-events:none;font-family:var(--titulo);font-size:20px;font-weight:600;text-shadow:0 2px 0 rgba(0,0,0,.65);font-variant-numeric:tabular-nums;z-index:2}
+#hud b{font-weight:800;color:var(--ouro)}
+#vidas{color:var(--sirene);letter-spacing:3px;font-size:22px}
+#comboHud{color:var(--verde);font-weight:800;display:none}
+#botoes{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+button{font-family:var(--titulo);font-weight:800;color:var(--texto);background:var(--painel);border:2px solid #4a5f9c;border-radius:8px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#botoes button{font-size:16px;padding:6px 12px;min-height:38px}
+#bLoja{border-color:var(--ouro);color:var(--ouro)}
+
+/* Barra de Poderes na Base (Desktop) */
+#barraPoderes{
+  position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+  display:flex;gap:8px;pointer-events:none;z-index:2;
+}
+.touch #barraPoderes{display:none}
+.poder-slot{
+  background:rgba(15,24,54,.84);border:1.5px solid #4a5f9c;border-radius:8px;
+  padding:5px 10px;font-family:var(--titulo);font-size:14px;text-align:center;min-width:86px;
+  transition:opacity .2s,border-color .2s;
+}
+.poder-slot.pronto{border-color:var(--ciano)}
+.poder-slot.recarga{opacity:.5}
+.poder-slot b{display:block;font-size:15px;color:var(--ouro)}
+.poder-slot span{font-size:12px;color:var(--suave)}
+
+/* Controles de toque */
+#toque{position:absolute;right:0;bottom:0;display:none;gap:7px;align-items:flex-end;padding-block:0 16px;z-index:2;flex-wrap:wrap;justify-content:flex-end;max-width:74%}
+.touch #toque.ativo{display:flex}
+.tecla{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(23,36,74,.8);border:2px solid #7f95d6;font-family:var(--titulo);font-weight:800;font-size:13px;touch-action:none;text-align:center;line-height:1.05}
+.tecla.esquiva{border-color:var(--verde);color:var(--verde)}
+.tecla.puxar{border-color:var(--ciano);color:var(--ciano)}
+.tecla.voar{border-color:var(--ouro);color:var(--ouro)}
+.tecla.bomba{border-color:#ff85a1;color:#ff85a1}
+.tecla.estilingue{border-color:#a0ff9e;color:#a0ff9e}
+.tecla.choque{border-color:var(--roxo);color:var(--roxo)}
+.tecla.corda{border-color:#fff;color:#fff;width:72px;height:72px;font-size:16px}
+.tecla.on{background:var(--sirene);color:#fff}
+
+/* ---------- BARRA DE CHEFE AÉREO ---------- */
+#bossHud{
+  position:absolute;top:54px;left:50%;transform:translateX(-50%);
+  width:min(580px, calc(100% - 32px));pointer-events:none;z-index:2;
+  animation:apareceBoss .45s ease-out;
+}
+@keyframes apareceBoss{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+.boss-titulo-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;font-family:var(--titulo);text-shadow:0 2px 4px #000}
+.boss-nome{font-size:24px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.boss-sub{font-size:15px;font-weight:600;color:var(--ouro);text-transform:uppercase;letter-spacing:.05em}
+.boss-barra-bg{
+  width:100%;height:14px;background:rgba(10,14,30,.9);
+  border:2px solid #8c734b;border-radius:3px;padding:2px;box-shadow:0 6px 20px rgba(0,0,0,.75);
+  position:relative;overflow:hidden;
+}
+.boss-barra-dano{
+  position:absolute;top:2px;bottom:2px;left:2px;right:2px;
+  background:var(--ouro);transform-origin:left;transition:transform .45s ease-out;
+}
+.boss-barra-hp{
+  position:relative;width:100%;height:100%;
+  background:linear-gradient(90deg, #8a1122, #e6293f 60%, #ff5c6c);
+  transform-origin:left;transition:transform .12s ease-out;
+}
+.boss-barra-hp.furia{background:linear-gradient(90deg, #5e138a, #b829e6 60%, #ff4d94)}
+.boss-barra-hp.imune{background:linear-gradient(90deg, #1b6ca8, #48dbfb 60%, #ffffff)}
+.boss-estado{
+  text-align:center;font-family:var(--titulo);font-size:17px;font-weight:800;
+  letter-spacing:.04em;margin-top:4px;text-shadow:0 2px 3px #000;color:var(--verde);
+}
+
+/* ---------- HUD DE DUELO MATEMÁTICO ---------- */
+#duelo{
+  position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;
+  padding:16px 16px max(22px,env(safe-area-inset-bottom,22px));
+  background:radial-gradient(circle at 50% 42%, transparent 22%, rgba(7,11,26,.74) 100%);
+  z-index:4;pointer-events:auto;
+}
+.duelo-card{
+  width:100%;max-width:480px;background:rgba(20,31,66,.96);
+  border:2px solid #fff;border-top:6px solid var(--sirene);
+  border-radius:14px;padding:16px 20px;box-shadow:0 18px 50px rgba(0,0,0,.78);
+  backdrop-filter:blur(6px);animation:sobeCard .18s ease-out;
+}
+.duelo-card.boss-mode{border-color:var(--roxo);border-top-color:var(--ouro)}
+@keyframes sobeCard{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.duelo-card.acerto{border-color:var(--verde);box-shadow:0 0 35px rgba(76,232,149,.45)}
+.duelo-card.erro{border-color:var(--sirene);animation:treme .28s}
+@keyframes treme{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.duelo-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--titulo);text-transform:uppercase}
+.duelo-inimigo{font-size:19px;font-weight:800;color:var(--ouro);letter-spacing:.03em}
+.duelo-hp{display:flex;gap:6px}
+.hp-pip{width:22px;height:10px;border-radius:3px;background:var(--sirene);border:1px solid #fff4;transition:.15s}
+.hp-pip.quebrado{background:#232f58;border-color:#4a5f9c}
+.duelo-barra-wrap{width:100%;height:8px;background:#0d142b;border-radius:99px;overflow:hidden;margin-bottom:12px;position:relative}
+.duelo-barra{height:100%;width:100%;background:linear-gradient(90deg,var(--verde),var(--ouro));transform-origin:left;transition:background .2s}
+.duelo-critico-marca{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff9}
+.duelo-pergunta{
+  text-align:center;font-family:var(--titulo);font-weight:800;font-size:40px;line-height:1.1;
+  padding:10px 8px;margin-bottom:14px;background:#0f1836;border-radius:10px;border:1px solid #354982;
+  letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #000;
+}
+.duelo-pergunta small{display:block;font-size:15px;font-weight:600;color:var(--suave);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+.duelo-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op-btn{
+  position:relative;font-family:var(--titulo);font-size:28px;font-weight:800;padding:12px 10px;
+  background:#1d2e63;border:2px solid #5972b8;border-radius:10px;color:#fff;
+  transition:transform .08s,background .12s,border-color .12s;
+}
+.op-btn:hover{background:#283f85;border-color:var(--ouro);transform:translateY(-1px)}
+.op-btn:active{transform:scale(.97)}
+.op-btn .atalho{
+  position:absolute;top:5px;left:8px;font-size:13px;font-weight:700;color:var(--suave);
+  background:#101a38;padding:1px 6px;border-radius:4px;border:1px solid #3c518a;
+}
+.touch .op-btn .atalho{display:none}
+.duelo-dica{text-align:center;font-size:13px;color:var(--suave);margin-top:10px}
+.duelo-dica b{color:var(--verde)}
+
+/* ---------- DIÁLOGO DE CAPTURA ---------- */
+.dialogo-fala{
+  background:#0f1836;border-left:4px solid var(--ouro);padding:12px 14px;border-radius:8px;
+  margin:12px 0;font-style:italic;color:#f2f5ff;font-size:16px;
+}
+.dialogo-opcoes{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.dialogo-opcoes button{
+  text-align:left;padding:12px 16px;font-size:19px;display:flex;justify-content:space-between;align-items:center;
+}
+.dialogo-opcoes button span{font-size:14px;font-family:var(--corpo);font-weight:600;color:var(--verde)}
+.dialogo-opcoes button.prisao{border-color:var(--ouro);background:#22336b}
+
+/* ---------- LOJA DE MELHORIAS ---------- */
+.loja-lista{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.loja-item{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  background:#0f1836;border:1px solid #354982;border-radius:10px;padding:9px 12px;
+}
+.loja-info b{display:block;font-family:var(--titulo);font-size:19px;color:#fff;letter-spacing:.02em}
+.loja-info small{color:var(--suave);font-size:12.5px;display:block}
+.loja-btn{padding:7px 13px;font-size:16px;border-color:var(--ouro);color:var(--ouro);white-space:nowrap}
+
+/* ---------- TELAS DE MENU ---------- */
+#tela{position:absolute;inset:0;display:flex;overflow:auto;background:rgba(8,12,28,.72);padding-block:20px;z-index:5;touch-action:pan-y}
+#caixa{margin:auto;width:100%;max-width:520px;background:var(--painel);border:2px solid #4a5f9c;border-top:6px solid var(--sirene);border-radius:12px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#caixa h1{margin:0 0 6px;font-family:var(--titulo);font-weight:800;font-size:38px;line-height:1;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+#caixa p{margin:8px 0;line-height:1.45;font-size:15px;color:var(--suave)}
+#caixa dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;font-size:14px}
+#caixa dt{font-weight:700;color:var(--ouro)}
+#caixa dd{margin:0}
+#caixa .so-toque,.touch #caixa .so-teclado{display:none}
+.touch #caixa .so-toque{display:grid}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.acoes button{font-size:22px;padding:10px 22px;flex:1 1 140px}
+.acoes button.principal{background:var(--sirene);border-color:var(--sirene);color:#fff}
+@media (max-height:520px){
+  #tela{padding-block:8px}
+  #caixa{max-width:640px;padding:10px 18px 12px}
+  #caixa h1{font-size:28px;margin-bottom:2px}
+  #caixa p{margin:4px 0;font-size:13px;line-height:1.3}
+  #caixa dl{margin:6px 0;gap:1px 14px;font-size:12.5px}
+  .acoes{margin-top:8px}
+  .acoes button{font-size:18px;padding:7px 16px}
+  .duelo-pergunta{font-size:32px;padding:6px}
+  .op-btn{font-size:22px;padding:8px}
+}
+</style>
+
+<div id="jogo">
+  <canvas id="c3" aria-label="Cidade do jogo em 3D"></canvas>
+  <canvas id="c2" aria-hidden="true"></canvas>
+  <div id="hud" class="lado">
+    <span id="vidas" aria-label="Vidas"></span>
+    <span>Presos <b id="presos">0/0</b></span>
+    <span>Tempo <b id="tempo">0</b></span>
+    <span>Pontos <b id="pontos">0</b></span>
+    <span id="comboHud">COMBO 2x</span>
+    <span id="botoes">
+      <button id="bLoja" type="button">Loja (B)</button>
+      <button id="bSom" type="button">Som: sim</button>
+      <button id="bPausa" type="button">Pausa</button>
+    </span>
+  </div>
+
+  <!-- Barra de Chefe Aéreo -->
+  <div id="bossHud" hidden>
+    <div class="boss-titulo-row">
+      <span id="bossNome" class="boss-nome">DUENDE DE SUCATA</span>
+      <span id="bossSub" class="boss-sub">Terror Aéreo do Centro</span>
+    </div>
+    <div class="boss-barra-bg">
+      <div id="bossBarraDano" class="boss-barra-dano"></div>
+      <div id="bossBarraHp" class="boss-barra-hp"></div>
+    </div>
+    <div id="bossEstado" class="boss-estado"></div>
+  </div>
+
+  <!-- Barra visual de poderes (Desktop) -->
+  <div id="barraPoderes">
+    <div class="poder-slot pronto" id="slotPuxar"><b>[T] PUXAR</b><span id="stPuxar">Pronto</span></div>
+    <div class="poder-slot pronto" id="slotVoar"><b>[G] VOAR ALVO</b><span id="stVoar">Pronto</span></div>
+    <div class="poder-slot pronto" id="slotBomba"><b>[R] BOMBA TEIA</b><span id="stBomba">Pronto</span></div>
+    <div class="poder-slot pronto" id="slotEstilingue"><b>[F] ESTILINGUE</b><span id="stEstilingue">Pronto</span></div>
+    <div class="poder-slot" id="slotChoque" hidden><b>[V] TEIA CHOQUE</b><span id="stChoque">Pronto</span></div>
+  </div>
+
+  <div id="toque" class="lado">
+    <div class="tecla esquiva" data-k="esquiva">DASH</div>
+    <div class="tecla estilingue" data-k="estilingue">ESTIL.</div>
+    <div class="tecla bomba" data-k="bomba">BOMBA</div>
+    <div class="tecla choque" data-k="choque" id="btnToqueChoque" hidden>CHOQUE</div>
+    <div class="tecla puxar" data-k="puxar">PUXAR</div>
+    <div class="tecla voar" data-k="voar">VOAR ALVO</div>
+    <div class="tecla" data-k="pulo">PULO</div>
+    <div class="tecla corda" data-k="corda">TEIA</div>
+  </div>
+
+  <!-- Painel de Luta Matemática -->
+  <div id="duelo" hidden>
+    <div id="dueloCard" class="duelo-card" role="dialog" aria-labelledby="dPergunta">
+      <div class="duelo-topo">
+        <span id="dInimigo" class="duelo-inimigo">Bandido Comum</span>
+        <div id="dHp" class="duelo-hp"></div>
+      </div>
+      <div class="duelo-barra-wrap">
+        <div id="dBarra" class="duelo-barra"></div>
+        <div class="duelo-critico-marca" title="Zona de Golpe Crítico"></div>
+      </div>
+      <div id="dPergunta" class="duelo-pergunta"><small>Resolva</small>12 + 8 = ?</div>
+      <div id="dOpcoes" class="duelo-opcoes"></div>
+      <div class="duelo-dica">Responda antes da marca branca para <b>Golpe Crítico</b>!</div>
+    </div>
+  </div>
+
+  <div id="tela" class="lado"><div id="caixa" role="dialog" aria-labelledby="tTitulo"></div></div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- constantes ---------- */
+const PASSO = 1/120, GRAV = 30;
+const R = 0.4, ALT = 1.8;
+const QUADRA = 28, RUA = 11, LOTE = QUADRA - RUA, ALTURA_DRONE = 34;
+const FASES = [
+  {nome:"Centro",        n:4, comuns:4, atira:1, escudo:0, tempo:135, semente:11, alto:18,
+   boss:{nome:"Duende de Sucata", sub:"Planador Pirata do Centro", hp:100, cor:"#36b35a", cor2:"#5c2d91", escala:1.45, altVoo:9.5}},
+  {nome:"Zona do Porto", n:5, comuns:4, atira:2, escudo:1, tempo:160, semente:27, alto:21,
+   boss:{nome:"Abutre Blindado", sub:"Predador dos Céus do Porto", hp:135, cor:"#6c7a89", cor2:"#1e272e", escala:1.55, altVoo:12.5}},
+  {nome:"Distrito Alto", n:6, comuns:4, atira:3, escudo:2, tempo:185, semente:53, alto:25,
+   boss:{nome:"Mestre Drone Ômega", sub:"Soberano Aéreo Supremo", hp:170, cor:"#b86bff", cor2:"#181c3a", escala:1.65, altVoo:15.0}}
+];
+
+const FALAS_BANDIDOS = [
+  "Ei! Cuidado com essa teia aí, Aranha da Vizinhança!",
+  "Eu só estava pegando emprestado... juro!",
+  "Como você fez essa conta tão rápido?! Eu me rendo!",
+  "Não aperta muito essa teia, eu já soltei o saque!",
+  "Droga! O Cabeça de Teia me pegou de novo!"
+];
+
+const $ = id => document.getElementById(id);
+const jogo = $("jogo"), c3 = $("c3"), c2 = $("c2"), ctx = c2.getContext("2d");
+const limita = (v,a,b) => v < a ? a : v > b ? b : v;
+const voltaAng = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+function sorteio(semente){
+  let s = semente >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- armazenamento e som ---------- */
+let recorde = 0, som = true, audio = null;
+try { recorde = Number(localStorage.getItem("aranha3d-recorde")) || 0; } catch(e){}
+function salvaRecorde(){
+  if (pontos <= recorde) return false;
+  recorde = pontos;
+  try { localStorage.setItem("aranha3d-recorde", String(recorde)); } catch(e){}
+  return true;
+}
+function ligaAudio(){
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume().catch(()=>{});
+  } catch(e){ audio = null; }
+}
+function bip(f0, f1, dur, tipo="square", vol=0.05){
+  if (!som || !audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur);
+}
+function somTeia(){ bip(680, 1250, 0.09, "triangle", 0.06); }
+function somGolpe(critico){
+  bip(critico ? 520 : 380, critico ? 1180 : 760, 0.14, "triangle", 0.08);
+  if (critico) setTimeout(() => bip(780, 1560, 0.16, "sine", 0.07), 70);
+}
+function somErro(){ bip(180, 75, 0.28, "sawtooth", 0.08); }
+function somSireneBoss(){
+  bip(110, 55, 0.65, "sawtooth", 0.09);
+  setTimeout(() => bip(140, 62, 0.75, "sawtooth", 0.09), 220);
+}
+
+/* ================= motor 3D (WebGL, sem bibliotecas) ================= */
+const FLOATS = 10;
+const cores = new Map();
+function rgb(h){
+  let c = cores.get(h);
+  if (!c){ const n = parseInt(h.slice(1), 16); c = [(n>>16 & 255)/255, (n>>8 & 255)/255, (n & 255)/255]; cores.set(h, c); }
+  return c;
+}
+class Malha {
+  constructor(caixas){ this.d = new Float32Array(caixas*36*FLOATS); this.n = 0; }
+  garante(extra){
+    if (this.n + extra <= this.d.length) return;
+    const novo = new Float32Array(Math.max(this.d.length*2, this.n + extra));
+    novo.set(this.d.subarray(0, this.n)); this.d = novo;
+  }
+  face(cx,cy,cz, ux,uy,uz, vx,vy,vz, nx,ny,nz, cor, brilho){
+    this.garante(6*FLOATS);
+    const d = this.d, c = rgb(cor);
+    const cantos = [-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1];
+    for (let i=0; i<12; i+=2){
+      const a = cantos[i], b = cantos[i+1];
+      let n = this.n;
+      d[n++] = cx + ux*a + vx*b; d[n++] = cy + uy*a + vy*b; d[n++] = cz + uz*a + vz*b;
+      d[n++] = nx; d[n++] = ny; d[n++] = nz;
+      d[n++] = c[0]; d[n++] = c[1]; d[n++] = c[2]; d[n++] = brilho;
+      this.n = n;
+    }
+  }
+  caixaEixos(c, a, b, e, cor, brilho=0){
+    const eixos = [a, b, e];
+    for (let k=0; k<3; k++){
+      const n = eixos[k], u = eixos[(k+1)%3], v = eixos[(k+2)%3];
+      const m = Math.hypot(n[0], n[1], n[2]) || 1;
+      for (const s of [-1, 1])
+        this.face(c[0]+n[0]*s, c[1]+n[1]*s, c[2]+n[2]*s, u[0],u[1],u[2], v[0],v[1],v[2],
+                  n[0]*s/m, n[1]*s/m, n[2]*s/m, cor, brilho);
+    }
+  }
+  caixa(x,y,z, sx,sy,sz, cor, brilho=0){
+    this.caixaEixos([x,y,z], [sx/2,0,0], [0,sy/2,0], [0,0,sz/2], cor, brilho);
+  }
+  barra(p, q, esp, cor, brilho=0){
+    const dx = q[0]-p[0], dy = q[1]-p[1], dz = q[2]-p[2], L = Math.hypot(dx,dy,dz);
+    if (L < 1e-4) return;
+    const f = [dx/L, dy/L, dz/L];
+    const ref = Math.abs(f[1]) > 0.95 ? [1,0,0] : [0,1,0];
+    let a = [f[1]*ref[2]-f[2]*ref[1], f[2]*ref[0]-f[0]*ref[2], f[0]*ref[1]-f[1]*ref[0]];
+    const m = Math.hypot(a[0],a[1],a[2]);
+    a = [a[0]/m, a[1]/m, a[2]/m];
+    const b = [f[1]*a[2]-f[2]*a[1], f[2]*a[0]-f[0]*a[2], f[0]*a[1]-f[1]*a[0]];
+    const e = esp/2;
+    this.caixaEixos([p[0]+dx/2, p[1]+dy/2, p[2]+dz/2], [dx/2,dy/2,dz/2], [a[0]*e,a[1]*e,a[2]*e], [b[0]*e,b[1]*e,b[2]*e], cor, brilho);
+  }
+}
+
+let gl = null, programa, uMat, uOlho, bufCidade, bufMovel, vertCidade = 0, atributos;
+try { gl = c3.getContext("webgl", {antialias:true, alpha:true, powerPreference:"high-performance"}); } catch(e){}
+
+function iniciaGL(){
+  const compila = (tipo, src) => {
+    const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  programa = gl.createProgram();
+  gl.attachShader(programa, compila(gl.VERTEX_SHADER, `
+    attribute vec3 aPos, aNor, aCor; attribute float aBri;
+    uniform mat4 uMat; uniform vec3 uOlho;
+    varying vec3 vCor; varying float vNev;
+    void main(){
+      vec3 n = aNor;
+      float sol = max(dot(n, normalize(vec3(0.45,0.8,0.3))), 0.0);
+      float ceu = max(dot(n, normalize(vec3(-0.7,0.25,-0.6))), 0.0);
+      vec3 luz = vec3(0.55,0.57,0.78) + vec3(0.62,0.46,0.34)*sol + vec3(0.16,0.14,0.24)*ceu;
+      vCor = mix(aCor*luz, aCor, aBri);
+      vNev = smoothstep(55.0, 210.0, distance(aPos, uOlho)) * (1.0 - aBri*0.5);
+      gl_Position = uMat * vec4(aPos, 1.0);
+    }`));
+  gl.attachShader(programa, compila(gl.FRAGMENT_SHADER, `
+    precision mediump float; varying vec3 vCor; varying float vNev;
+    void main(){ gl_FragColor = vec4(mix(vCor, vec3(0.28,0.21,0.41), vNev), 1.0); }`));
+  gl.linkProgram(programa);
+  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(programa));
+  gl.useProgram(programa);
+  atributos = [["aPos",3,0], ["aNor",3,3], ["aCor",3,6], ["aBri",1,9]].map(([nome,tam,desl]) => {
+    const loc = gl.getAttribLocation(programa, nome); gl.enableVertexAttribArray(loc); return [loc,tam,desl];
+  });
+  uMat = gl.getUniformLocation(programa, "uMat");
+  uOlho = gl.getUniformLocation(programa, "uOlho");
+  bufCidade = gl.createBuffer(); bufMovel = gl.createBuffer();
+  gl.enable(gl.DEPTH_TEST);
+}
+function ligaBuffer(buf){
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  for (const [loc,tam,desl] of atributos) gl.vertexAttribPointer(loc, tam, gl.FLOAT, false, FLOATS*4, desl*4);
+}
+
+/* ---------- cidade ---------- */
+function criaNivel(i){
+  const f = FASES[i], r = sorteio(f.semente);
+  const tam = f.n*QUADRA + RUA;
+  const predios = [], pracas = [], pontosCorda = [];
+  const centroIdx = Math.floor(f.n / 2);
+
+  for (let ix=0; ix<f.n; ix++) for (let iz=0; iz<f.n; iz++){
+    const lx = RUA + ix*QUADRA, lz = RUA + iz*QUADRA;
+    if ((ix === centroIdx && iz === centroIdx) || r() < 0.12){
+      pracas.push({x:lx, z:lz, arena: ix === centroIdx && iz === centroIdx});
+      continue;
+    }
+    const w = 11 + r()*(LOTE - 11), d = 11 + r()*(LOTE - 11);
+    const x = lx + (LOTE - w)/2, z = lz + (LOTE - d)/2;
+    const h = 6 + r()*(f.alto - 6);
+    predios.push({x0:x, x1:x+w, z0:z, z1:z+d, h, tom:Math.floor(r()*4), luz:Math.floor(r()*1e6)});
+  }
+  for (let ix=0; ix<=f.n; ix++) for (let iz=0; iz<=f.n; iz++)
+    pontosCorda.push({x:RUA/2 + ix*QUADRA, y:ALTURA_DRONE + r()*2, z:RUA/2 + iz*QUADRA, fase:r()*6});
+
+  const lugares = [];
+  for (const p of predios){
+    const cz = (p.z0+p.z1)/2;
+    lugares.push({ax:p.x0+1.5, az:cz, bx:p.x1-1.5, bz:cz, y:p.h});
+  }
+  for (let k=0; k<=f.n; k++) for (let t=0; t<f.n; t++){
+    const c = RUA/2 + k*QUADRA, a = RUA + t*QUADRA + 1, b = a + LOTE - 2;
+    lugares.push({ax:a, az:c, bx:b, bz:c, y:0});
+    lugares.push({ax:c, az:a, bx:c, bz:b, y:0});
+  }
+  for (let n=lugares.length-1; n>0; n--){ const k = Math.floor(r()*(n+1)); [lugares[n], lugares[k]] = [lugares[k], lugares[n]]; }
+
+  const tipos = [];
+  for (let n=0; n<f.comuns; n++) tipos.push("comum");
+  for (let n=0; n<f.atira; n++) tipos.push("atira");
+  for (let n=0; n<f.escudo; n++) tipos.push("escudo");
+
+  const escolhidos = [];
+  const meio = l => [(l.ax+l.bx)/2, (l.az+l.bz)/2];
+  for (let folga = 30; escolhidos.length < tipos.length && folga >= 0; folga -= 5){
+    for (const l of lugares){
+      if (escolhidos.length >= tipos.length) break;
+      const [x,z] = meio(l);
+      const querTelhado = escolhidos.length % 2 === 0;
+      if (folga > 10 && (l.y > 0) !== querTelhado) continue;
+      if (escolhidos.includes(l) || Math.hypot(x - RUA/2, z - RUA/2) < 30) continue;
+      if (escolhidos.some(o => { const [ox,oz] = meio(o); return Math.hypot(x-ox, z-oz) < folga; })) continue;
+      escolhidos.push(l);
+    }
+  }
+  const bandidos = escolhidos.map((l, n) => {
+    const u = r();
+    const tipo = tipos[n];
+    const hpMax = tipo === "escudo" ? 3 : tipo === "atira" ? 2 : 1;
+    return {tipo, hp:hpMax, hpMax, ax:l.ax, az:l.az, bx:l.bx, bz:l.bz, y:l.y, u, sentido:r()<0.5?-1:1,
+            vel:1.6 + r()*1.2 + i*0.3, x:l.ax + (l.bx-l.ax)*u, z:l.az + (l.bz-l.az)*u, ang:0,
+            preso:false, sumindo:0, recarga:1.5 + r()*1.5, aviso:0, imune:0, atordoado:0, sendoPuxado:false};
+  });
+
+  const arenaX = RUA + centroIdx*QUADRA + LOTE/2;
+  const arenaZ = RUA + centroIdx*QUADRA + LOTE/2;
+  return {def:f, tam, predios, pracas, pontosCorda, bandidos, arena:{x:arenaX, z:arenaZ}};
+}
+
+function constroiCidade(nv){
+  const m = new Malha(4000), t = nv.tam, r = sorteio(nv.def.semente + 99);
+  m.face(t/2,0,t/2, 400,0,0, 0,0,400, 0,1,0, "#23243a", 0);
+  for (let k=0; k<=nv.def.n; k++){
+    const c = RUA/2 + k*QUADRA;
+    for (let s=2; s<t-2; s+=6){
+      if (((s - RUA/2) % QUADRA + QUADRA) % QUADRA < 6 || ((s - RUA/2) % QUADRA + QUADRA) % QUADRA > QUADRA-6) continue;
+      m.face(s,0.03,c, 1.4,0,0, 0,0,0.14, 0,1,0, "#ffc83d", 0.35);
+      m.face(c,0.03,s, 0.14,0,0, 0,0,1.4, 0,1,0, "#ffc83d", 0.35);
+    }
+  }
+  for (let ix=0; ix<nv.def.n; ix++) for (let iz=0; iz<nv.def.n; iz++)
+    m.face(RUA + ix*QUADRA + LOTE/2, 0.02, RUA + iz*QUADRA + LOTE/2, LOTE/2+0.8,0,0, 0,0,LOTE/2+0.8, 0,1,0, "#585c7a", 0);
+  for (const p of nv.pracas){
+    if (p.arena){
+      m.face(p.x+LOTE/2, 0.04, p.z+LOTE/2, LOTE/2-0.5,0,0, 0,0,LOTE/2-0.5, 0,1,0, "#2b2447", 0);
+      m.face(p.x+LOTE/2, 0.05, p.z+LOTE/2, 5.2,0,0, 0,0,5.2, 0,1,0, "#463575", 0.15);
+      m.face(p.x+LOTE/2, 0.06, p.z+LOTE/2, 1.4,0,0, 0,0,1.4, 0,1,0, "#ffc83d", 0.5);
+    } else {
+      m.face(p.x+LOTE/2, 0.04, p.z+LOTE/2, LOTE/2-1,0,0, 0,0,LOTE/2-1, 0,1,0, "#2f6a55", 0);
+      for (const [ox,oz] of [[4,4],[13,5],[6,13],[12.5,12]]){
+        m.caixa(p.x+ox, 1, p.z+oz, 0.5, 2, 0.5, "#5a3f30");
+        m.caixa(p.x+ox, 3, p.z+oz, 2.6, 2.2, 2.6, "#34805f");
+      }
+    }
+  }
+  const tons = [["#46538c","#6676b8"],["#5e4579","#83639f"],["#2f5f78","#4a86a0"],["#7a4c5c","#a56d78"]];
+  for (const p of nv.predios){
+    const [parede, beiral] = tons[p.tom];
+    const w = p.x1-p.x0, d = p.z1-p.z0, cx = (p.x0+p.x1)/2, cz = (p.z0+p.z1)/2;
+    m.caixa(cx, p.h/2, cz, w, p.h, d, parede);
+    for (const [bx,bz,sx,sz] of [[cx,p.z0,w+0.3,0.4],[cx,p.z1,w+0.3,0.4],[p.x0,cz,0.4,d+0.3],[p.x1,cz,0.4,d+0.3]])
+      m.caixa(bx, p.h-0.12, bz, sx, 0.34, sz, beiral);
+    m.face(cx, p.h+0.015, cz, w/2-0.2,0,0, 0,0,d/2-0.2, 0,1,0, "#3b3f60", 0);
+    const luz = sorteio(p.luz);
+    for (let y=2; y < p.h-1.2; y+=2.6){
+      for (let lado=0; lado<4; lado++){
+        const emX = lado < 2, comp = emX ? w : d, n = Math.floor((comp-1.5)/2.4);
+        const ini = (comp - (n-1)*2.4)/2;
+        for (let k=0; k<n; k++){
+          const acesa = luz() < 0.36, cor = acesa ? "#ffd477" : "#141a38", br = acesa ? 0.9 : 0;
+          const s = ini + k*2.4;
+          if (emX){
+            const z = lado === 0 ? p.z0-0.04 : p.z1+0.04;
+            m.face(p.x0+s, y, z, 0.55,0,0, 0,0.75,0, 0,0,lado?1:-1, cor, br);
+          } else {
+            const x = lado === 2 ? p.x0-0.04 : p.x1+0.04;
+            m.face(x, y, p.z0+s, 0,0,0.55, 0,0.75,0, lado===3?1:-1,0,0, cor, br);
+          }
+        }
+      }
+    }
+  }
+  for (let s=0; s<=t; s+=4){
+    for (const [x,z] of [[s,0],[s,t],[0,s],[t,s]]) m.caixa(x, 0.8, z, 0.35, 1.6, 0.35, "#ffc83d", 0.3);
+  }
+  for (const [x,z,sx,sz] of [[t/2,0,t,0.2],[t/2,t,t,0.2],[0,t/2,0.2,t],[t,t/2,0.2,t]]) m.caixa(x, 1.3, z, sx, 0.2, sz, "#ff4d5e", 0.35);
+  for (let k=0; k<90; k++){
+    const a = k/90*Math.PI*2, dist = t*0.75 + 55 + r()*45, h = 14 + r()*40;
+    m.caixa(t/2 + Math.cos(a)*dist, h/2, t/2 + Math.sin(a)*dist, 8+r()*10, h, 8+r()*10, "#2c2a58");
+  }
+  return m;
+}
+function enviaCidade(){
+  if (!gl) return;
+  const m = constroiCidade(nivel);
+  vertCidade = m.n/FLOATS;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufCidade);
+  gl.bufferData(gl.ARRAY_BUFFER, m.d.subarray(0, m.n), gl.STATIC_DRAW);
+}
+
+/* ---------- upgrades / loja ---------- */
+const upgrades = {
+  alcance: 0,     // aumenta alcance e impulso da teia
+  tempoDuelo: 0,  // mais tempo nas contas matemáticas
+  vidaMax: 0,     // aumenta corações máximos
+  danoTeia: 0,    // teia elétrica: +1 de dano base nos duelos
+  teiaChoque: false // desbloqueia poder [V] Teia de Choque
+};
+const maxVidas = () => 3 + upgrades.vidaMax;
+const alcanceAtual = () => 48 + upgrades.alcance * 14;
+
+/* ---------- estado ---------- */
+let estado = "inicio";   // inicio | jogando | duelo | dialogo | loja | pausa | vitoria | derrota | final
+let estadoAntesLoja = "jogando";
+let fase = 0, pontos = 0, pontosNoInicio = 0, combo = 1;
+let nivel, heroi, boss, corda, tiros, ondas, feixesTeia, bombasTeia, textos, tempo, relogio = 0, avisoCorda = false;
+let puxandoAtivo = null; // animação contínua de puxar inimigo até o herói
+let dueloAtivo = null;
+const cam = {yaw:Math.PI/4, pitch:0.32, dist:11, olho:[0,10,0], alvo:[0,2,0], olhar:99, shake:0};
+
+const novoHeroi = () => ({x:RUA/2, y:0, z:RUA/2, vx:0, vy:0, vz:0, noChao:true, parede:false,
+  ang:Math.PI/4, vidas:maxVidas(), invencivel:0, coiote:0, bufPulo:0, passo:0, golpeAnim:0,
+  dashTempo:0, dashRecarga:0, dashVx:0, dashVz:0, zipAlvo:null, zipTempo:0,
+  cdPuxar:0, cdVoar:0, cdBomba:0, cdEstilingue:0, cdChoque:0});
+
+function carrega(i){
+  fase = i;
+  nivel = criaNivel(i);
+  heroi = novoHeroi();
+  boss = null;
+  corda = null; tiros = []; ondas = []; feixesTeia = []; bombasTeia = []; textos = [];
+  puxandoAtivo = null;
+  dueloAtivo = null;
+  $("duelo").hidden = true;
+  $("bossHud").hidden = true;
+  tempo = nivel.def.tempo;
+  cam.yaw = Math.PI/4; cam.pitch = 0.32; cam.dist = 11; cam.olhar = 99; cam.shake = 0;
+  enviaCidade();
+  ajustaCamera(1);
+}
+function iniciaFase(i){
+  carrega(i);
+  pontos = pontosNoInicio;
+  combo = 1;
+  avisoCorda = false;
+  soltaTudo();
+  estado = "jogando";
+  escondeTela();
+  atualizaHud();
+}
+
+/* ================= PODERES DE TEIA ================= */
+function alvoInimigoProximo(maxDist){
+  const h = heroi;
+  let melhor = null, menorD = maxDist;
+
+  if (boss && boss.estado !== "morto"){
+    const d = Math.hypot(boss.x - h.x, (boss.y + 1.5) - (h.y + 1), boss.z - h.z);
+    if (d < menorD){ menorD = d; melhor = {obj:boss, isBoss:true}; }
+  }
+  for (const b of nivel.bandidos){
+    if (b.preso || b.imune > 0 || b.sendoPuxado) continue;
+    const d = Math.hypot(b.x - h.x, (b.y + 1) - (h.y + 1), b.z - h.z);
+    if (d < menorD){ menorD = d; melhor = {obj:b, isBoss:false}; }
+  }
+  return melhor;
+}
+
+// 1. Puxão de Teia Animado (Tecla T)
+function puxaoDeTeia(){
+  const h = heroi;
+  if (h.cdPuxar > 0 || puxandoAtivo) return;
+  const alvo = alvoInimigoProximo(38);
+  if (!alvo){
+    texto(h.x, h.y + 2.5, h.z, "Nenhum inimigo ao alcance da teia!", "#a9b6da");
+    return;
+  }
+  somTeia();
+  h.cdPuxar = 1.6;
+  const t = alvo.obj;
+  h.ang = Math.atan2(t.x - h.x, t.z - h.z);
+
+  if (alvo.isBoss){
+    feixesTeia.push({ax:h.x, ay:h.y+1.3, az:h.z, bx:t.x, by:t.y+1.4, bz:t.z, t:0.45, cor:"#70d6ff"});
+    if (t.imuneTempo > 0){
+      texto(t.x, t.y + 3.2, t.z, "ESCUDO DO CHEFE ATIVO! DESVIE!", "#48dbfb");
+    } else {
+      texto(t.x, t.y + 3.2, t.z, "PUXÃO NO PLANADOR! Use [G] para voar nele!", "#ffc83d");
+      t.vx *= 0.2;
+      t.vz *= 0.2;
+    }
+    return;
+  }
+
+  // Inicia animação contínua puxando o bandido até o herói!
+  t.sendoPuxado = true;
+  t.aviso = 0;
+  puxandoAtivo = {
+    bandido: t,
+    faseAnim: "lancando", // lancando -> puxando
+    progresso: 0,
+    tempoTotal: 0.75
+  };
+  texto(h.x, h.y + 2.6, h.z, "PUXÃO DE TEIA!", "#70d6ff");
+}
+
+function passoPuxaoAnimado(dt){
+  if (!puxandoAtivo) return;
+  const p = puxandoAtivo;
+  const b = p.bandido;
+  const h = heroi;
+
+  if (!b || b.preso){
+    if (b) b.sendoPuxado = false;
+    puxandoAtivo = null;
+    return;
+  }
+
+  p.tempoTotal -= dt;
+  const dx = b.x - h.x, dz = b.z - h.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  h.ang = Math.atan2(dx, dz);
+
+  if (p.faseAnim === "lancando"){
+    p.progresso += dt * 7.5;
+    if (p.progresso >= 1){
+      p.progresso = 1;
+      p.faseAnim = "puxando";
+      bip(420, 720, 0.14, "sine", 0.06);
+      // Pequeno salto inicial do bandido sendo arrastado
+      b.y += 0.6;
+    }
+    return;
+  }
+
+  // Fase "puxando": traz o bandido suavemente até a frente do Aranha!
+  const velPuxao = 34;
+  const dirX = -dx / dist, dirZ = -dz / dist;
+  b.x += dirX * velPuxao * dt;
+  b.z += dirZ * velPuxao * dt;
+  // Suaviza altura até o nível do herói
+  b.y += (h.y - b.y) * Math.min(1, dt * 10);
+  // Bandido gira no ar enquanto é puxado
+  b.ang += 14 * dt;
+
+  if (dist <= 1.55 || p.tempoTotal <= 0){
+    b.sendoPuxado = false;
+    puxandoAtivo = null;
+    const angFinal = Math.atan2(b.x - h.x, b.z - h.z);
+    b.x = h.x + Math.sin(angFinal) * 1.25;
+    b.z = h.z + Math.cos(angFinal) * 1.25;
+    b.y = h.y;
+    b.ang = voltaAng(angFinal + Math.PI);
+    iniciaDuelo(b, true);
+  }
+}
+
+// 2. Impulso de Teia no Inimigo / Boss (Tecla G)
+function impulsoNoInimigo(){
+  const h = heroi;
+  if (h.cdVoar > 0) return;
+  const alvo = alvoInimigoProximo(48);
+  if (!alvo){
+    texto(h.x, h.y + 2.5, h.z, "Sem alvo para impulso de teia!", "#a9b6da");
+    return;
+  }
+  somTeia();
+  h.cdVoar = 1.5;
+  corda = null;
+  const t = alvo.obj;
+  h.zipAlvo = alvo;
+  h.zipTempo = 0.58;
+  h.noChao = false;
+  h.invencivel = Math.max(h.invencivel, 0.65);
+  feixesTeia.push({ax:h.x, ay:h.y+1.3, az:h.z, bx:t.x, by:t.y+1.4, bz:t.z, t:0.45, cor:"#ffc83d"});
+  texto(h.x, h.y + 2.6, h.z, "IMPULSO DE TEIA!", "#ffc83d");
+}
+
+// 3. Bomba de Teia em Área (Tecla R)
+function lancaBombaTeia(){
+  const h = heroi;
+  if (h.cdBomba > 0) return;
+  h.cdBomba = 5.0;
+  somTeia();
+  const s = Math.sin(h.ang), c = Math.cos(h.ang);
+  bombasTeia.push({
+    x: h.x + s * 0.8,
+    y: h.y + 1.4,
+    z: h.z + c * 0.8,
+    vx: s * 22,
+    vy: 6.5,
+    vz: c * 22,
+    vida: 1.4
+  });
+  texto(h.x, h.y + 2.5, h.z, "BOMBA DE TEIA!", "#ff85a1");
+}
+
+function passoBombasTeia(dt){
+  for (const bm of bombasTeia){
+    bm.vida -= dt;
+    bm.vy -= 18 * dt;
+    bm.x += bm.vx * dt;
+    bm.y += bm.vy * dt;
+    bm.z += bm.vz * dt;
+
+    let explodiu = bm.vida <= 0 || bm.y <= 0.2;
+    for (const b of nivel.bandidos){
+      if (!b.preso && Math.hypot(b.x - bm.x, (b.y+1) - bm.y, b.z - bm.z) < 2.2) explodiu = true;
+    }
+    if (boss && boss.estado !== "morto" && Math.hypot(boss.x - bm.x, (boss.y+1.5) - bm.y, boss.z - bm.z) < 3.0){
+      explodiu = true;
+    }
+
+    if (explodiu){
+      bm.vida = 0;
+      ondas.push({x:bm.x, y:Math.max(0.3, bm.y), z:bm.z, r:0.6, rMax:9.5, vel:28, cor:"#ffffff", aliado:true});
+      bip(320, 140, 0.22, "triangle", 0.08);
+      for (const b of nivel.bandidos){
+        if (b.preso) continue;
+        if (Math.hypot(b.x - bm.x, b.z - bm.z) < 9.5){
+          b.atordoado = 4.5;
+          if (b.hp > 1) b.hp--;
+          texto(b.x, b.y + 2.8, b.z, "PRESO NA TEIA! (4.5s)", "#ffffff");
+        }
+      }
+      if (boss && boss.estado !== "morto" && Math.hypot(boss.x - bm.x, (boss.y+1.5) - bm.y, boss.z - bm.z) < 10.5){
+        if (boss.imuneTempo <= 0){
+          boss.vx *= 0.2; boss.vz *= 0.2;
+          texto(boss.x, boss.y + 3.0, boss.z, "TURBINAS ENREDADAS!", "#ffffff");
+        }
+      }
+    }
+  }
+  bombasTeia = bombasTeia.filter(bm => bm.vida > 0);
+}
+
+// 4. Estilingue Aéreo (Tecla F)
+function estilingueAereo(){
+  const h = heroi;
+  if (h.cdEstilingue > 0) return;
+  h.cdEstilingue = 4.0;
+  corda = null;
+  h.zipAlvo = null;
+  somTeia();
+
+  const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  const lx = -fz, lz = fx;
+  // Duas teias laterais à frente lançando o Aranha como um estilingue!
+  feixesTeia.push({ax:h.x, ay:h.y+1.3, az:h.z, bx:h.x + fx*22 + lx*8, by:h.y + 12, bz:h.z + fz*22 + lz*8, t:0.35, cor:"#a0ff9e"});
+  feixesTeia.push({ax:h.x, ay:h.y+1.3, az:h.z, bx:h.x + fx*22 - lx*8, by:h.y + 12, bz:h.z + fz*22 - lz*8, t:0.35, cor:"#a0ff9e"});
+
+  h.vx = fx * 34;
+  h.vz = fz * 34;
+  h.vy = 15.5;
+  h.noChao = false;
+  h.ang = cam.yaw;
+  h.invencivel = Math.max(h.invencivel, 0.5);
+  texto(h.x, h.y + 2.6, h.z, "ESTILINGUE DE TEIA!", "#a0ff9e");
+}
+
+// 5. Teia de Choque (Tecla V - desbloqueável na Loja)
+function disparaTeiaChoque(){
+  const h = heroi;
+  if (!upgrades.teiaChoque || h.cdChoque > 0) return;
+  const alvo = alvoInimigoProximo(42);
+  if (!alvo){
+    texto(h.x, h.y + 2.5, h.z, "Sem alvo para Teia de Choque!", "#b86bff");
+    return;
+  }
+  h.cdChoque = 6.0;
+  bip(900, 1800, 0.22, "sawtooth", 0.08);
+  const t = alvo.obj;
+  feixesTeia.push({ax:h.x, ay:h.y+1.3, az:h.z, bx:t.x, by:t.y+1.4, bz:t.z, t:0.45, cor:"#48dbfb"});
+
+  if (alvo.isBoss){
+    if (t.imuneTempo > 0){
+      texto(t.x, t.y + 3.2, t.z, "ESCUDO BLOQUEOU O CHOQUE!", "#48dbfb");
+      return;
+    }
+    t.estado = "atordoamento";
+    t.timer = 2.6;
+    t.vx = 0; t.vy = 0; t.vz = 0;
+    texto(t.x, t.y + 3.2, t.z, "CURTO-CIRCUITO! CHEFE ATORDOADO!", "#48dbfb");
+  } else {
+    t.atordoado = 5.0;
+    if (t.hp > 1){
+      t.hp--;
+      texto(t.x, t.y + 2.8, t.z, "CHOQUE ELÉTRICO! -1 HP", "#48dbfb");
+    } else {
+      abreDialogoCaptura(t);
+    }
+  }
+}
+
+/* ================= SISTEMA DE BOSS AÉREO SOULS-LIKE ================= */
+function invocaBoss(){
+  const cfg = nivel.def.boss;
+  boss = {
+    nome: cfg.nome,
+    sub: cfg.sub,
+    hp: cfg.hp,
+    hpMax: cfg.hp,
+    cor: cfg.cor,
+    cor2: cfg.cor2,
+    escala: cfg.escala,
+    altBase: cfg.altVoo,
+    x: nivel.arena.x,
+    y: 32,
+    z: nivel.arena.z,
+    vx: 0, vy: 0, vz: 0,
+    ang: 0,
+    estado: "descendo", // descendo | voando | telegrafando | rasante | atordoamento | contraAtaque | morto
+    timer: 1.5,
+    subTimer: 0,
+    imuneTempo: 0,
+    ataqueAtual: "",
+    furia: false,
+    passo: 0,
+    flashDano: 0
+  };
+
+  somSireneBoss();
+  cam.shake = 0.6;
+  $("bossNome").textContent = boss.nome;
+  $("bossSub").textContent = boss.sub;
+  $("bossBarraHp").classList.remove("furia", "imune");
+  $("bossBarraHp").style.transform = "scaleX(1)";
+  $("bossBarraDano").style.transform = "scaleX(1)";
+  $("bossEstado").textContent = "CHEFE AÉREO SURGIU SOBRE A PRAÇA CENTRAL!";
+  $("bossHud").hidden = false;
+
+  if (heroi.vidas < maxVidas()){
+    heroi.vidas++;
+    texto(heroi.x, heroi.y + 2.8, heroi.z, "+1 VIDA DE REFORÇO!", "#4ce895");
+  }
+}
+
+function atualizaBarraBoss(){
+  if (!boss) return;
+  const pct = Math.max(0, boss.hp / boss.hpMax);
+  $("bossBarraHp").style.transform = `scaleX(${pct})`;
+  setTimeout(() => {
+    if ($("bossBarraDano")) $("bossBarraDano").style.transform = `scaleX(${pct})`;
+  }, 180);
+  if (boss.imuneTempo > 0) $("bossBarraHp").classList.add("imune");
+  else $("bossBarraHp").classList.remove("imune");
+
+  if (boss.furia) $("bossBarraHp").classList.add("furia");
+}
+
+function passoBoss(dt){
+  if (!boss || boss.estado === "morto") return;
+  const b = boss, h = heroi;
+  b.flashDano = Math.max(0, b.flashDano - dt);
+
+  if (b.imuneTempo > 0){
+    b.imuneTempo = Math.max(0, b.imuneTempo - dt);
+    if (b.imuneTempo === 0) atualizaBarraBoss();
+  }
+
+  if (!b.furia && b.hp <= b.hpMax * 0.5){
+    b.furia = true;
+    cam.shake = 0.7;
+    somSireneBoss();
+    ondas.push({x:b.x, y:b.y, z:b.z, r:1.5, rMax:28, vel:16, cor:"#b86bff"});
+    texto(b.x, b.y + 3.5, b.z, "FASE 2: SOBRECARGA AÉREA!", "#b86bff");
+  }
+
+  const dx = h.x - b.x, dz = h.z - b.z;
+  const distHoriz = Math.hypot(dx, dz) || 1;
+  const multFuria = b.furia ? 1.3 : 1.0;
+
+  if (b.estado === "descendo"){
+    b.y += (b.altBase - b.y) * Math.min(1, dt * 3);
+    if (Math.abs(b.y - b.altBase) < 0.4){
+      b.y = b.altBase;
+      b.estado = "voando";
+      b.timer = 1.4;
+    }
+    return;
+  }
+
+  // Estado pós-dano: Boss foi jogado para trás, está imune e dispara uma chuva de ataques!
+  if (b.estado === "contraAtaque"){
+    $("bossEstado").textContent = "🛡️ CHEFE IMUNE! DESVIE DA BARRAGEM DE ATAQUES! 🛡️";
+    $("bossEstado").style.color = "#48dbfb";
+
+    // Aplica o recuo físico (knockback)
+    b.x = limita(b.x + b.vx * dt, 8, nivel.tam - 8);
+    b.z = limita(b.z + b.vz * dt, 8, nivel.tam - 8);
+    b.vx *= Math.max(0, 1 - 3.2 * dt);
+    b.vz *= Math.max(0, 1 - 3.2 * dt);
+
+    const altAlvo = b.altBase + 2.5;
+    b.y += (altAlvo - b.y) * Math.min(1, dt * 4);
+    b.ang = Math.atan2(dx, dz);
+
+    b.timer -= dt;
+    b.subTimer -= dt;
+    if (b.subTimer <= 0){
+      b.subTimer = b.furia ? 0.34 : 0.45;
+      const d3 = Math.hypot(dx, (h.y + 1) - b.y, dz) || 1;
+      const baseAng = Math.atan2(dx, dz);
+      const pitchTiro = ((h.y + 1) - b.y) / d3;
+
+      // Alterna entre leque de mísseis rápidos e ondas de choque
+      const espalha = (Math.random() - 0.5) * 0.42;
+      const a = baseAng + espalha;
+      const spd = 22 * multFuria;
+      tiros.push({x:b.x, y:b.y, z:b.z, vx:Math.sin(a)*spd, vy:pitchTiro*spd, vz:Math.cos(a)*spd, vida:3.5, boss:true});
+      bip(320, 160, 0.09, "square", 0.04);
+
+      if (Math.random() < 0.32){
+        ondas.push({x:b.x, y:0.3, z:b.z, r:1.5, rMax:26, vel:15 * multFuria, cor:"#48dbfb"});
+      }
+    }
+
+    if (b.timer <= 0){
+      b.estado = "voando";
+      b.timer = 1.0;
+      b.imuneTempo = 0;
+      atualizaBarraBoss();
+      texto(b.x, b.y + 3.0, b.z, "ESCUDO DESATIVADO! ATAQUE AGORA!", "#4ce895");
+    }
+    return;
+  }
+
+  if (b.estado === "atordoamento"){
+    b.y += (2.2 - b.y) * Math.min(1, dt * 4);
+    b.timer -= dt;
+    $("bossEstado").textContent = "⚡ PLANADOR DANIFICADO! USE TEIA (G) OU ENCOSTE NELE! ⚡";
+    $("bossEstado").style.color = "#4ce895";
+    if (b.timer <= 0){
+      b.estado = "voando";
+      b.timer = 1.5 / multFuria;
+    }
+  } else if (b.estado === "voando"){
+    $("bossEstado").textContent = "CHEFE AÉREO! BALANCE NOS DRONES OU APERTE [G] PARA VOAR NELE!";
+    $("bossEstado").style.color = b.furia ? "#ff6bd6" : "#ffc83d";
+
+    const altAlvo = b.altBase + Math.sin(relogio * 2.4) * 2.2;
+    b.y += (altAlvo - b.y) * Math.min(1, dt * 3);
+
+    b.ang += voltaAng(Math.atan2(dx, dz) - b.ang) * Math.min(1, 5 * dt);
+    const vel = (6.5 + fase * 1.0) * multFuria;
+    const tangX = -dz / distHoriz, tangZ = dx / distHoriz;
+    const puxa = distHoriz > 16 ? 0.7 : -0.2;
+    b.x += ((dx / distHoriz) * puxa + tangX * 0.75) * vel * dt;
+    b.z += ((dz / distHoriz) * puxa + tangZ * 0.75) * vel * dt;
+    b.x = limita(b.x, 8, nivel.tam - 8);
+    b.z = limita(b.z, 8, nivel.tam - 8);
+
+    b.timer -= dt;
+    if (b.timer <= 0){
+      const r = Math.random();
+      b.ataqueAtual = r < 0.42 ? "rasante" : r < 0.76 ? "tiros" : "onda";
+      b.estado = "telegrafando";
+      b.timer = 0.9 / multFuria;
+      b.ang = Math.atan2(dx, dz);
+      bip(300, 520, 0.18, "triangle", 0.07);
+    }
+  } else if (b.estado === "telegrafando"){
+    b.timer -= dt;
+    b.ang = Math.atan2(dx, dz);
+    if (b.ataqueAtual === "rasante"){
+      $("bossEstado").textContent = "⚠️ VOO RASANTE! ESQUIVE (Q) E CONTRA-ATAQUE!";
+      $("bossEstado").style.color = "#ff4d5e";
+    } else if (b.ataqueAtual === "onda"){
+      $("bossEstado").textContent = "⚠️ PULSO SÔNICO AÉREO! SALTE OU BALANCE!";
+      $("bossEstado").style.color = "#ffc83d";
+    } else {
+      $("bossEstado").textContent = "⚠️ CHUVA DE MÍSSEIS AÉREOS!";
+      $("bossEstado").style.color = "#ff4d5e";
+    }
+
+    if (b.timer <= 0){
+      if (b.ataqueAtual === "rasante"){
+        b.estado = "rasante";
+        b.timer = 0.85;
+        const d3 = Math.hypot(dx, (h.y + 1) - b.y, dz) || 1;
+        const spd = 26 * multFuria;
+        b.vx = (dx / d3) * spd;
+        b.vy = (((h.y + 1.2) - b.y) / d3) * spd;
+        b.vz = (dz / d3) * spd;
+        bip(180, 90, 0.25, "sawtooth", 0.08);
+      } else if (b.ataqueAtual === "onda"){
+        ondas.push({x:b.x, y:0.3, z:b.z, r:1.8, rMax:28, vel:15 * multFuria, cor:b.furia ? "#b86bff" : "#ff4d5e"});
+        cam.shake = 0.45;
+        bip(100, 42, 0.35, "sawtooth", 0.1);
+        b.estado = "voando";
+        b.timer = 2.0 / multFuria;
+      } else {
+        const qtd = b.furia ? 5 : 3;
+        const d3 = Math.hypot(dx, (h.y + 1) - b.y, dz) || 1;
+        const baseAng = Math.atan2(dx, dz);
+        const pitchTiro = ((h.y + 1) - b.y) / d3;
+        for (let k = 0; k < qtd; k++){
+          const off = (k - (qtd - 1)/2) * 0.24;
+          const a = baseAng + off;
+          const spd = 20 * multFuria;
+          tiros.push({x:b.x, y:b.y, z:b.z, vx:Math.sin(a)*spd, vy:pitchTiro*spd, vz:Math.cos(a)*spd, vida:3.5, boss:true});
+        }
+        bip(240, 110, 0.18, "square", 0.06);
+        b.estado = "voando";
+        b.timer = 2.1 / multFuria;
+      }
+    }
+  } else if (b.estado === "rasante"){
+    b.x += b.vx * dt;
+    b.y = Math.max(1.4, b.y + b.vy * dt);
+    b.z += b.vz * dt;
+    b.timer -= dt;
+    if (b.x < 4 || b.x > nivel.tam - 4 || b.z < 4 || b.z > nivel.tam - 4) b.timer = 0;
+
+    if (b.timer <= 0){
+      b.estado = "atordoamento";
+      b.timer = b.furia ? 2.4 : 3.0;
+      b.vx = 0; b.vy = 0; b.vz = 0;
+      texto(b.x, b.y + 2.8, b.z, "MOTOR SUPERAQUECIDO! ATAQUE AGORA!", "#4ce895");
+    }
+  }
+
+  // Colisão 3D entre Herói e o Boss Aéreo
+  const dist3D = Math.hypot(h.x - b.x, (h.y + 1) - (b.y + 1), h.z - b.z);
+  if (dist3D < 2.2){
+    if (b.imuneTempo > 0){
+      // Repele suavemente se o boss estiver imune
+      const m = Math.hypot(dx, dz) || 1;
+      h.vx = (dx / m) * 16;
+      h.vz = (dz / m) * 16;
+      h.vy = 8;
+      h.zipAlvo = null;
+      return;
+    }
+
+    if (b.estado === "rasante" && h.invencivel <= 0 && h.dashTempo <= 0 && !h.zipAlvo){
+      causaDanoHeroi(b.x, b.z, "ATROPELADO NO AR! -1 Vida");
+      return;
+    }
+
+    const bonusVantagem = b.estado === "atordoamento" || !!h.zipAlvo || !h.noChao;
+    h.zipAlvo = null;
+    h.ang = Math.atan2(b.x - h.x, b.z - h.z);
+    b.ang = Math.atan2(h.x - b.x, h.z - b.z);
+    iniciaDueloBoss(bonusVantagem);
+  }
+}
+
+function causaDanoHeroi(origX, origZ, msg){
+  const h = heroi;
+  if (h.invencivel > 0 || h.dashTempo > 0) return;
+  h.vidas--;
+  h.invencivel = 1.9;
+  combo = 1;
+  cam.shake = 0.45;
+  const dx = h.x - origX, dz = h.z - origZ;
+  const m = Math.hypot(dx, dz) || 1;
+  h.vx = (dx / m) * 14;
+  h.vz = (dz / m) * 14;
+  h.vy = 8.5;
+  h.noChao = false;
+  texto(h.x, h.y + 2.7, h.z, msg, "#ff4d5e");
+  bip(260, 65, 0.28, "sawtooth", 0.09);
+  atualizaHud();
+}
+
+function passoOndas(dt){
+  const h = heroi;
+  for (const o of ondas){
+    o.r += o.vel * dt;
+    if (o.aliado) continue;
+    const dist = Math.hypot(h.x - o.x, h.z - o.z);
+    if (Math.abs(dist - o.r) < 0.75 && h.y < 1.35 && h.invencivel <= 0 && h.dashTempo <= 0){
+      causaDanoHeroi(o.x, o.z, "ONDA SÔNICA! -1 Vida");
+    }
+  }
+  ondas = ondas.filter(o => o.r < o.rMax);
+}
+
+/* ================= SISTEMA DE LUTA MATEMÁTICO ================= */
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+function geraProblema(tipoInimigo){
+  let textoPergunta = "", subtitulo = "", correta = 0, tempoBase = 7.5;
+
+  if (tipoInimigo === "comum"){
+    tempoBase = 6.5;
+    if (Math.random() < 0.55){
+      const a = randInt(8 + fase*6, 25 + fase*15);
+      const b = randInt(6 + fase*4, 22 + fase*12);
+      correta = a + b;
+      textoPergunta = `${a} + ${b} = ?`;
+      subtitulo = "Golpe de Teia: Soma";
+    } else {
+      const b = randInt(5 + fase*3, 18 + fase*9);
+      const corretaTemp = randInt(7 + fase*4, 25 + fase*10);
+      const a = b + corretaTemp;
+      correta = corretaTemp;
+      textoPergunta = `${a} − ${b} = ?`;
+      subtitulo = "Golpe de Teia: Subtração";
+    }
+  } else if (tipoInimigo === "atira"){
+    tempoBase = 7.5;
+    if (Math.random() < 0.6){
+      const a = randInt(3 + fase, 8 + fase*2);
+      const b = randInt(4, 9 + fase);
+      correta = a * b;
+      textoPergunta = `${a} × ${b} = ?`;
+      subtitulo = "Desarme de Teia: Multiplicação";
+    } else {
+      const divisor = randInt(3, 8 + fase);
+      const quociente = randInt(4 + fase, 11 + fase);
+      const dividendo = divisor * quociente;
+      correta = quociente;
+      textoPergunta = `${dividendo} ÷ ${divisor} = ?`;
+      subtitulo = "Desarme de Teia: Divisão";
+    }
+  } else if (tipoInimigo === "escudo"){
+    tempoBase = 9.0;
+    if (Math.random() < 0.5){
+      const a = randInt(3, 7 + fase);
+      const b = randInt(3, 7 + fase);
+      const c = randInt(4, 15 + fase*4);
+      if (Math.random() < 0.5){
+        correta = (a * b) + c;
+        textoPergunta = `(${a} × ${b}) + ${c} = ?`;
+      } else {
+        correta = (a * b) - Math.min(c, a*b - 2);
+        textoPergunta = `(${a} × ${b}) − ${Math.min(c, a*b - 2)} = ?`;
+      }
+      subtitulo = "Quebra-Escudo: Expressão";
+    } else {
+      const mult = randInt(2, 4 + fase);
+      const x = randInt(2, 9 + fase);
+      const soma = randInt(2, 12);
+      const res = mult * x + soma;
+      correta = x;
+      textoPergunta = `${mult}x + ${soma} = ${res}`;
+      subtitulo = "Quebra-Escudo: Ache x";
+    }
+  } else {
+    tempoBase = 9.5;
+    const modo = randInt(1, 3);
+    if (modo === 1){
+      const mult = randInt(3, 6 + fase);
+      const x = randInt(3, 10 + fase);
+      const sub = randInt(2, 10);
+      const res = mult * x - sub;
+      correta = x;
+      textoPergunta = `${mult}x − ${sub} = ${res}`;
+      subtitulo = "Golpe Aéreo no Chefe: Ache x";
+    } else if (modo === 2){
+      const base = randInt(3, 9 + fase);
+      const extra = randInt(4, 18);
+      correta = base * base + extra;
+      textoPergunta = `${base}² + ${extra} = ?`;
+      subtitulo = "Golpe Aéreo no Chefe: Potência";
+    } else {
+      const a = randInt(4, 9 + fase);
+      const b = randInt(4, 8 + fase);
+      const c = randInt(2, 6);
+      correta = (a + b) * c;
+      textoPergunta = `(${a} + ${b}) × ${c} = ?`;
+      subtitulo = "Golpe Aéreo no Chefe: Expressão";
+    }
+  }
+
+  const tempoMax = tempoBase + upgrades.tempoDuelo * 2.5;
+  const opcoesSet = new Set([correta]);
+  const desvios = [-12, -8, -5, -3, -2, -1, 1, 2, 3, 5, 8, 12];
+  let tentativas = 0;
+  while (opcoesSet.size < 4 && tentativas < 60){
+    tentativas++;
+    const delta = desvios[randInt(0, desvios.length - 1)];
+    const cand = correta + delta;
+    if (cand >= 0 && cand !== correta) opcoesSet.add(cand);
+  }
+  while (opcoesSet.size < 4) opcoesSet.add(correta + opcoesSet.size + 1);
+
+  const opcoes = [...opcoesSet].sort(() => Math.random() - 0.5);
+  return {textoPergunta, subtitulo, correta, opcoes, tempoMax};
+}
+
+function iniciaDuelo(bandido, bonusImpacto){
+  soltaTudo();
+  corda = null;
+  heroi.zipAlvo = null;
+  if (travado()) document.exitPointerLock();
+  estado = "duelo";
+
+  if (bonusImpacto && bandido.hp > 1){
+    bandido.hp--;
+    texto(bandido.x, bandido.y + 3.1, bandido.z, "IMPACTO DE TEIA! -1 Escudo", "#ffc83d");
+    somGolpe(true);
+  } else {
+    bip(440, 660, 0.12, "triangle");
+  }
+
+  const nomes = {
+    comum: "Ladrão de Rua",
+    atira: "Atirador de Gorro",
+    escudo: "Brutamontes Blindado"
+  };
+  const card = $("dueloCard");
+  card.classList.remove("boss-mode");
+  $("dInimigo").textContent = nomes[bandido.tipo];
+  $("duelo").hidden = false;
+  carregaRoundDuelo(bandido, false);
+}
+
+function iniciaDueloBoss(bonusVantagem){
+  soltaTudo();
+  corda = null;
+  heroi.zipAlvo = null;
+  if (travado()) document.exitPointerLock();
+  estado = "duelo";
+  bip(520, 880, 0.16, "triangle");
+
+  const card = $("dueloCard");
+  card.classList.add("boss-mode");
+  $("dInimigo").textContent = `${boss.nome} (${Math.ceil(boss.hp)}/${boss.hpMax} HP)`;
+  $("duelo").hidden = false;
+  carregaRoundDuelo(null, bonusVantagem);
+}
+
+function carregaRoundDuelo(bandido, bonusBoss){
+  if (bandido){
+    atualizaHpDuelo(bandido.hp, bandido.hpMax);
+  } else {
+    const blocos = 5;
+    const ativos = Math.ceil((boss.hp / boss.hpMax) * blocos);
+    atualizaHpDuelo(ativos, blocos);
+  }
+
+  const prob = geraProblema(bandido ? bandido.tipo : "boss");
+  dueloAtivo = {
+    bandido,
+    isBoss: !bandido,
+    bonusBoss: !!bonusBoss,
+    ...prob,
+    tempoRestante: prob.tempoMax
+  };
+  $("dPergunta").innerHTML = `<small>${prob.subtitulo}</small>${prob.textoPergunta}`;
+  const cont = $("dOpcoes");
+  cont.innerHTML = "";
+  prob.opcoes.forEach((valor, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "op-btn";
+    btn.innerHTML = `<span class="atalho">${idx + 1}</span>${valor}`;
+    btn.addEventListener("click", () => {
+      ligaAudio();
+      respondeDuelo(valor);
+    });
+    cont.appendChild(btn);
+  });
+}
+
+function atualizaHpDuelo(atual, max){
+  const hpDiv = $("dHp");
+  hpDiv.innerHTML = "";
+  for (let i = 0; i < max; i++){
+    const pip = document.createElement("div");
+    pip.className = "hp-pip" + (i >= atual ? " quebrado" : "");
+    hpDiv.appendChild(pip);
+  }
+}
+
+function respondeDuelo(valorEscolhido){
+  if (estado !== "duelo" || !dueloAtivo) return;
+  const d = dueloAtivo;
+  const card = $("dueloCard");
+
+  if (valorEscolhido === d.correta){
+    const critico = d.tempoRestante >= d.tempoMax * 0.5;
+    heroi.golpeAnim = 0.4;
+    somGolpe(critico);
+
+    card.classList.remove("acerto", "erro");
+    void card.offsetWidth;
+    card.classList.add("acerto");
+
+    if (d.isBoss){
+      let dano = (critico ? 36 : 22) + upgrades.danoTeia * 10;
+      if (d.bonusBoss) dano += 12;
+      boss.hp = Math.max(0, boss.hp - dano);
+      boss.flashDano = 0.55;
+      cam.shake = critico ? 0.65 : 0.35;
+      pontos += dano * 10 * combo;
+      combo++;
+
+      texto(boss.x, boss.y + 3.2, boss.z, critico ? `GOLPE AÉREO CRÍTICO! -${dano} HP` : `ACERTO! -${dano} HP`, "#4ce895");
+
+      // Arremessa o Boss para trás, ativa escudo de imunidade e inicia barragem de ataques!
+      const bx = boss.x - heroi.x, bz = boss.z - heroi.z;
+      const bm = Math.hypot(bx, bz) || 1;
+      boss.vx = (bx / bm) * 34;
+      boss.vz = (bz / bm) * 34;
+      boss.imuneTempo = 3.5;
+      boss.estado = "contraAtaque";
+      boss.timer = 3.5;
+      boss.subTimer = 0.25;
+      atualizaBarraBoss();
+
+      // Afasta o herói para o chão/ar seguro para desviar da barragem
+      heroi.vx = -(bx / bm) * 14;
+      heroi.vz = -(bz / bm) * 14;
+      heroi.vy = 10;
+      heroi.noChao = false;
+      heroi.invencivel = 1.3;
+
+      fechaPainelDuelo();
+      atualizaHud();
+
+      if (boss.hp <= 0){
+        boss.estado = "morto";
+        $("bossHud").hidden = true;
+        pontos += 1000 * (fase + 1);
+        vence();
+      } else if (!jogo.classList.contains("touch")){
+        travaMouse();
+      }
+      return;
+    }
+
+    const b = d.bandido;
+    const dano = (critico ? 2 : 1) + upgrades.danoTeia;
+    b.hp = Math.max(0, b.hp - dano);
+
+    if (critico){
+      tempo += 2;
+      pontos += 50 * combo;
+      texto(b.x, b.y + 3.0, b.z, `CRÍTICO! +2s (${combo}x)`, "#4ce895");
+    } else {
+      pontos += 25 * combo;
+      texto(b.x, b.y + 2.8, b.z, `ACERTO! (${combo}x)`, "#ffc83d");
+    }
+    combo++;
+
+    if (b.hp <= 0){
+      fechaPainelDuelo();
+      abreDialogoCaptura(b);
+    } else {
+      carregaRoundDuelo(b, false);
+    }
+  } else {
+    falhaDuelo("Resposta errada!");
+  }
+  atualizaHud();
+}
+
+function falhaDuelo(motivo){
+  if (!dueloAtivo) return;
+  const alvo = dueloAtivo.isBoss ? boss : dueloAtivo.bandido;
+  const card = $("dueloCard");
+  somErro();
+  combo = 1;
+
+  card.classList.remove("acerto", "erro");
+  void card.offsetWidth;
+  card.classList.add("erro");
+
+  heroi.vidas--;
+  heroi.invencivel = 2.0;
+  if (!dueloAtivo.isBoss) alvo.imune = 1.5;
+  else {
+    boss.estado = "voando";
+    boss.timer = 1.2;
+  }
+
+  const dx = heroi.x - alvo.x, dz = heroi.z - alvo.z;
+  const m = Math.hypot(dx, dz) || 1;
+  heroi.vx = (dx / m) * 15;
+  heroi.vz = (dz / m) * 15;
+  heroi.vy = 8.5;
+  heroi.noChao = false;
+
+  texto(heroi.x, heroi.y + 2.7, heroi.z, `${motivo} -1 Vida`, "#ff4d5e");
+  fechaPainelDuelo();
+  atualizaHud();
+
+  if (heroi.vidas <= 0){
+    perde("Você foi derrotado em combate!");
+  } else if (!jogo.classList.contains("touch")){
+    travaMouse();
+  }
+}
+
+function fechaPainelDuelo(){
+  dueloAtivo = null;
+  $("duelo").hidden = true;
+  if (estado === "duelo") estado = "jogando";
+}
+
+/* ================= DIÁLOGO DE CAPTURA ================= */
+function abreDialogoCaptura(b){
+  estado = "dialogo";
+  soltaTudo();
+  if (travado()) document.exitPointerLock();
+
+  const fala = FALAS_BANDIDOS[Math.floor(Math.random() * FALAS_BANDIDOS.length)];
+  const bonusPrisao = (b.tipo === "comum" ? 150 : b.tipo === "atira" ? 250 : 400) * combo;
+
+  const c = $("caixa");
+  c.innerHTML = `
+    <h1 id="tTitulo">Bandido Enrolado na Teia!</h1>
+    <div class="dialogo-fala">"${fala}"</div>
+    <p>O que o <b>Aranha da Vizinhança</b> vai fazer com ele?</p>
+    <div class="dialogo-opcoes">
+      <button type="button" id="btnPrisao" class="prisao">
+        <b>1. Mandar direto para a Prisão</b>
+        <span>+${bonusPrisao} Pontos</span>
+      </button>
+      <button type="button" id="btnFianca">
+        <b>2. Confiscar equipamento e liberar</b>
+        <span>+1 Vida e +8s no Tempo</span>
+      </button>
+    </div>
+  `;
+  $("tela").hidden = false;
+  $("toque").classList.remove("ativo");
+
+  const finaliza = (mandouPrisao) => {
+    ligaAudio();
+    if (mandouPrisao){
+      pontos += bonusPrisao;
+      texto(b.x, b.y + 3.0, b.z, `NA PRISÃO! +${bonusPrisao}`, "#ffc83d");
+    } else {
+      heroi.vidas = Math.min(maxVidas(), heroi.vidas + 1);
+      tempo += 8;
+      texto(b.x, b.y + 3.0, b.z, `+1 VIDA & +8s!`, "#4ce895");
+    }
+    prende(b);
+    heroi.vy = 7;
+    heroi.noChao = false;
+    estado = "jogando";
+    escondeTela();
+    atualizaHud();
+
+    if (nivel.bandidos.every(x => x.preso) && !boss){
+      invocaBoss();
+    }
+    if (!jogo.classList.contains("touch")) travaMouse();
+  };
+
+  $("btnPrisao").addEventListener("click", () => finaliza(true));
+  $("btnFianca").addEventListener("click", () => finaliza(false));
+  $("btnPrisao").focus({preventScroll:true});
+}
+
+/* ================= LOJA DE MELHORIAS ================= */
+function abreLoja(){
+  if (estado !== "jogando" && estado !== "pausa") return;
+  estadoAntesLoja = estado;
+  estado = "loja";
+  soltaTudo();
+  if (travado()) document.exitPointerLock();
+
+  const itens = [
+    {
+      id:"teiaChoque", nome:"Novo Poder: Teia de Choque [V]",
+      desc: upgrades.teiaChoque ? "Desbloqueado! Paralisa inimigos e atordoa o Chefe Aéreo" : "Desbloqueia disparo elétrico que atordoa até o Chefe Aéreo no ar!",
+      custo: 400, max: 1, atual: upgrades.teiaChoque ? 1 : 0,
+      acao(){
+        upgrades.teiaChoque = true;
+        $("slotChoque").hidden = false;
+        $("btnToqueChoque").hidden = false;
+      }
+    },
+    {
+      id:"alcance", nome:"Lançador de Teia Turbo",
+      desc:`Aumenta alcance da teia e velocidade de balanço (Nível ${upgrades.alcance}/3)`,
+      custo: 350 + upgrades.alcance * 250, max: 3, atual: upgrades.alcance,
+      acao(){ upgrades.alcance++; }
+    },
+    {
+      id:"tempoDuelo", nome:"Calculadora Mental",
+      desc:`+2.5s extras nas contas matemáticas (Nível ${upgrades.tempoDuelo}/3)`,
+      custo: 300 + upgrades.tempoDuelo * 200, max: 3, atual: upgrades.tempoDuelo,
+      acao(){ upgrades.tempoDuelo++; }
+    },
+    {
+      id:"danoTeia", nome:"Amplificador de Impacto",
+      desc:`+1 de dano base em todos os Duelos Matemáticos (Nível ${upgrades.danoTeia}/2)`,
+      custo: 500 + upgrades.danoTeia * 400, max: 2, atual: upgrades.danoTeia,
+      acao(){ upgrades.danoTeia++; }
+    },
+    {
+      id:"vidaMax", nome:"Traje Reforçado + Cura Total",
+      desc:`Aumenta vidas máximas para ${maxVidas() + 1} e restaura toda a vida (Nível ${upgrades.vidaMax}/2)`,
+      custo: 450 + upgrades.vidaMax * 350, max: 2, atual: upgrades.vidaMax,
+      acao(){ upgrades.vidaMax++; heroi.vidas = maxVidas(); }
+    }
+  ];
+
+  const c = $("caixa");
+  c.innerHTML = `
+    <h1 id="tTitulo">Oficina do Aranha</h1>
+    <p>Seus pontos disponíveis: <b style="color:var(--ouro);font-size:20px">${pontos}</b></p>
+    <div class="loja-lista" id="lojaLista"></div>
+    <div class="acoes">
+      <button type="button" id="btnFecharLoja" class="principal">Voltar para a Ação</button>
+    </div>
+  `;
+
+  const lista = $("lojaLista");
+  itens.forEach(it => {
+    const esgotado = it.atual >= it.max;
+    const podeComprar = !esgotado && pontos >= it.custo;
+    const row = document.createElement("div");
+    row.className = "loja-item";
+    row.innerHTML = `
+      <div class="loja-info">
+        <b>${it.nome}</b>
+        <small>${it.desc}</small>
+      </div>
+      <button type="button" class="loja-btn" ${podeComprar ? "" : "disabled"}>
+        ${esgotado ? "MÁXIMO" : `${it.custo} pts`}
+      </button>
+    `;
+    row.querySelector("button").addEventListener("click", () => {
+      ligaAudio();
+      if (pontos >= it.custo && it.atual < it.max){
+        pontos -= it.custo;
+        it.acao();
+        bip(600, 1200, 0.2, "triangle", 0.08);
+        atualizaHud();
+        abreLoja();
+      }
+    });
+    lista.appendChild(row);
+  });
+
+  $("btnFecharLoja").addEventListener("click", () => {
+    ligaAudio();
+    estado = estadoAntesLoja === "pausa" ? "pausa" : "jogando";
+    if (estado === "jogando"){
+      escondeTela();
+      if (!jogo.classList.contains("touch")) travaMouse();
+    } else {
+      pausa();
+    }
+  });
+
+  $("tela").hidden = false;
+  $("toque").classList.remove("ativo");
+}
+
+/* ---------- controles ---------- */
+const teclas = new Set();
+const toques = new Map();
+let joy = null;
+let arrasto = null;
+let mouseCorda = false;
+let pedidoPulo = false, pedidoCorda = false, pedidoEsquiva = false;
+let pedidoPuxar = false, pedidoVoar = false, pedidoBomba = false, pedidoEstilingue = false, pedidoChoque = false;
+
+const MAPA = {
+  frente:["KeyW","ArrowUp"], tras:["KeyS","ArrowDown"], esq:["KeyA","ArrowLeft"], dir:["KeyD","ArrowRight"],
+  pulo:["Space"], corda:["ShiftLeft","ShiftRight","KeyE","KeyJ"], esquiva:["KeyQ"],
+  puxar:["KeyT"], voar:["KeyG"], bomba:["KeyR"], estilingue:["KeyF"], choque:["KeyV"],
+  giraE:["KeyZ"], giraD:["KeyC"]
+};
+const temTecla = k => MAPA[k].some(c => teclas.has(c));
+const temToque = k => [...toques.values()].includes(k);
+const seguraPulo = () => temTecla("pulo") || temToque("pulo");
+const seguraCorda = () => temTecla("corda") || temToque("corda") || mouseCorda;
+function entradaMovimento(){
+  let lado = (temTecla("dir")?1:0) - (temTecla("esq")?1:0);
+  let frente = (temTecla("frente")?1:0) - (temTecla("tras")?1:0);
+  if (joy){ lado += joy.x; frente += joy.y; }
+  const m = Math.hypot(lado, frente);
+  if (m > 1){ lado /= m; frente /= m; }
+  return [lado, frente];
+}
+function soltaTudo(){
+  teclas.clear(); toques.clear(); joy = null; arrasto = null; mouseCorda = false;
+  pedidoPulo = pedidoCorda = pedidoEsquiva = pedidoPuxar = pedidoVoar = pedidoBomba = pedidoEstilingue = pedidoChoque = false;
+  document.querySelectorAll(".tecla").forEach(t => t.classList.remove("on"));
+}
+
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (estado === "duelo" && dueloAtivo && !e.repeat){
+    const mapNum = {Digit1:0, Numpad1:0, Digit2:1, Numpad2:1, Digit3:2, Numpad3:2, Digit4:3, Numpad4:3};
+    if (e.code in mapNum){
+      e.preventDefault();
+      ligaAudio();
+      const idx = mapNum[e.code];
+      if (dueloAtivo.opcoes[idx] !== undefined) respondeDuelo(dueloAtivo.opcoes[idx]);
+      return;
+    }
+  }
+
+  if (estado === "dialogo" && !e.repeat){
+    if (e.code === "Digit1" || e.code === "Numpad1"){ $("btnPrisao")?.click(); return; }
+    if (e.code === "Digit2" || e.code === "Numpad2"){ $("btnFianca")?.click(); return; }
+  }
+
+  if (e.code === "KeyB" && !e.repeat){
+    if (estado === "jogando" || estado === "pausa") abreLoja();
+    else if (estado === "loja") $("btnFecharLoja")?.click();
+    return;
+  }
+
+  if (e.code === "KeyP" || e.code === "Escape"){
+    if (!e.repeat){
+      if (estado === "jogando") pausa();
+      else if (estado === "pausa") continua();
+      else if (estado === "loja") $("btnFecharLoja")?.click();
+    }
+    return;
+  }
+  if (estado !== "jogando"){
+    if (e.repeat && (e.code === "Space" || e.code === "Enter")) e.preventDefault();
+    return;
+  }
+  if (!Object.values(MAPA).some(l => l.includes(e.code))) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  teclas.add(e.code);
+  if (MAPA.pulo.includes(e.code)) pedidoPulo = true;
+  if (MAPA.corda.includes(e.code)) pedidoCorda = true;
+  if (MAPA.esquiva.includes(e.code)) pedidoEsquiva = true;
+  if (MAPA.puxar.includes(e.code)) pedidoPuxar = true;
+  if (MAPA.voar.includes(e.code)) pedidoVoar = true;
+  if (MAPA.bomba.includes(e.code)) pedidoBomba = true;
+  if (MAPA.estilingue.includes(e.code)) pedidoEstilingue = true;
+  if (MAPA.choque.includes(e.code)) pedidoChoque = true;
+});
+addEventListener("keyup", e => teclas.delete(e.code));
+addEventListener("blur", () => { soltaTudo(); if (estado === "jogando") pausa(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ soltaTudo(); if (estado === "jogando") pausa(); }
+});
+
+function marcaTouch(){ jogo.classList.add("touch"); }
+if (matchMedia("(pointer: coarse)").matches) marcaTouch();
+addEventListener("pointerdown", e => { if (e.pointerType === "touch") marcaTouch(); }, true);
+
+document.querySelectorAll(".tecla").forEach(t => {
+  t.addEventListener("pointerdown", e => {
+    if (estado !== "jogando") return;
+    e.preventDefault();
+    try { t.setPointerCapture(e.pointerId); } catch(err){}
+    toques.set(e.pointerId, t.dataset.k);
+    t.classList.add("on");
+    if (t.dataset.k === "pulo") pedidoPulo = true;
+    if (t.dataset.k === "corda") pedidoCorda = true;
+    if (t.dataset.k === "esquiva") pedidoEsquiva = true;
+    if (t.dataset.k === "puxar") pedidoPuxar = true;
+    if (t.dataset.k === "voar") pedidoVoar = true;
+    if (t.dataset.k === "bomba") pedidoBomba = true;
+    if (t.dataset.k === "estilingue") pedidoEstilingue = true;
+    if (t.dataset.k === "choque") pedidoChoque = true;
+  });
+  const fim = e => { toques.delete(e.pointerId); if (!temToque(t.dataset.k)) t.classList.remove("on"); };
+  t.addEventListener("pointerup", fim);
+  t.addEventListener("pointercancel", fim);
+  t.addEventListener("lostpointercapture", fim);
+});
+
+const travado = () => document.pointerLockElement === c3;
+function travaMouse(){
+  try { const p = c3.requestPointerLock && c3.requestPointerLock(); if (p && p.catch) p.catch(()=>{}); } catch(e){}
+}
+function giraCamera(dx, dy, s){
+  cam.yaw = voltaAng(cam.yaw - dx*s);
+  cam.pitch = limita(cam.pitch + dy*s*0.8, -0.3, 1.25);
+  cam.olhar = 0;
+}
+c3.addEventListener("pointerdown", e => {
+  if (estado !== "jogando") return;
+  e.preventDefault();
+  if (e.pointerType === "mouse"){
+    if (travado()){
+      if (e.button === 0){ mouseCorda = true; pedidoCorda = true; }
+      else if (e.button === 2){ pedidoEsquiva = true; }
+      return;
+    }
+    if (e.button === 2){ mouseCorda = true; pedidoCorda = true; }
+    else if (e.button === 0){ arrasto = {id:e.pointerId, x:e.clientX, y:e.clientY}; travaMouse(); }
+    try { c3.setPointerCapture(e.pointerId); } catch(err){}
+    return;
+  }
+  try { c3.setPointerCapture(e.pointerId); } catch(err){}
+  const q = c3.getBoundingClientRect(), x = e.clientX - q.left, y = e.clientY - q.top;
+  if (x < q.width*0.45 && !joy) joy = {id:e.pointerId, ox:x, oy:y, x:0, y:0};
+  else if (!arrasto) arrasto = {id:e.pointerId, x:e.clientX, y:e.clientY};
+});
+c3.addEventListener("pointermove", e => {
+  if (estado !== "jogando" || travado()) return;
+  if (joy && e.pointerId === joy.id){
+    const q = c3.getBoundingClientRect();
+    let dx = (e.clientX - q.left - joy.ox)/50, dy = (e.clientY - q.top - joy.oy)/50;
+    const m = Math.hypot(dx, dy);
+    if (m > 1){ dx /= m; dy /= m; }
+    joy.x = dx; joy.y = -dy;
+  } else if (arrasto && e.pointerId === arrasto.id){
+    giraCamera(e.clientX - arrasto.x, e.clientY - arrasto.y, 0.0065);
+    arrasto.x = e.clientX; arrasto.y = e.clientY;
+  }
+});
+function fimPonteiro(e){
+  if (joy && e.pointerId === joy.id) joy = null;
+  if (arrasto && e.pointerId === arrasto.id) arrasto = null;
+  if (e.pointerType === "mouse" && e.button === 0) mouseCorda = false;
+  if (e.pointerType === "mouse" && e.button === 2 && !travado()) mouseCorda = false;
+}
+c3.addEventListener("pointerup", fimPonteiro);
+c3.addEventListener("pointercancel", fimPonteiro);
+c3.addEventListener("lostpointercapture", fimPonteiro);
+addEventListener("mouseup", e => { if ((e.buttons & 3) === 0) mouseCorda = false; });
+addEventListener("mousemove", e => { if (estado === "jogando" && travado()) giraCamera(e.movementX, e.movementY, 0.0026); });
+let estavaTravado = false;
+document.addEventListener("pointerlockchange", () => {
+  if (travado()){ estavaTravado = true; arrasto = null; if (estado !== "jogando") document.exitPointerLock(); }
+  else if (estavaTravado){ estavaTravado = false; if (estado === "jogando") pausa(); }
+});
+jogo.addEventListener("contextmenu", e => e.preventDefault());
+
+/* ---------- física ---------- */
+const dentro = (x,y,z,p) => x + R > p.x0 + 0.001 && x - R < p.x1 - 0.001 &&
+  z + R > p.z0 + 0.001 && z - R < p.z1 - 0.001 && y < p.h - 0.001;
+const noSolido = (x,y,z) => nivel.predios.some(p => dentro(x,y,z,p));
+
+function raio(a, b, folga=0){
+  let menor = 1;
+  for (const p of nivel.predios){
+    let t0 = 0, t1 = 1;
+    const min = [p.x0-folga, -1, p.z0-folga], max = [p.x1+folga, p.h+folga, p.z1+folga];
+    let ok = true;
+    for (let k=0; k<3; k++){
+      const d = b[k]-a[k];
+      if (Math.abs(d) < 1e-9){ if (a[k] < min[k] || a[k] > max[k]){ ok = false; break; } continue; }
+      let u = (min[k]-a[k])/d, v = (max[k]-a[k])/d;
+      if (u > v){ const w = u; u = v; v = w; }
+      t0 = Math.max(t0,u); t1 = Math.min(t1,v);
+      if (t0 > t1){ ok = false; break; }
+    }
+    if (ok && t0 < menor) menor = t0;
+  }
+  return menor;
+}
+
+function alvoCorda(){
+  const h = heroi, fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  const ix = h.x + fx*20, iy = h.y + 24, iz = h.z + fz*20;
+  const alc = alcanceAtual();
+  let melhor = null, nota = Infinity;
+  for (const p of nivel.pontosCorda){
+    const dx = p.x-h.x, dy = p.y-(h.y+1), dz = p.z-h.z;
+    if (dy < 4 || Math.hypot(dx,dy,dz) > alc) continue;
+    let n = Math.hypot(p.x-ix, p.y-iy, p.z-iz);
+    if (n >= nota) continue;
+    if (raio([h.x, h.y+1.3, h.z], [p.x, p.y, p.z]) < 1) n += 40;
+    if (n < nota){ nota = n; melhor = p; }
+  }
+  return melhor;
+}
+function lancaCorda(){
+  const p = alvoCorda(), h = heroi;
+  if (!p){ texto(h.x, h.y+2.6, h.z, "Sem drone para prender teia", "#a9b6da"); return; }
+  const d = Math.hypot(p.x-h.x, p.y-(h.y+1), p.z-h.z);
+  const teto = p.y - 3.5;
+  corda = {p, L:d, meta:Math.min(teto, Math.max(8, d*0.82))};
+  if (h.noChao){ h.vy = 11; h.noChao = false; h.coiote = 0; }
+  avisoCorda = true;
+  somTeia();
+}
+function soltaCorda(){
+  if (!corda) return;
+  corda = null;
+  if (!heroi.noChao){
+    const boost = 1.12 + upgrades.alcance * 0.05;
+    heroi.vx *= boost; heroi.vz *= boost;
+    if (heroi.vy > -4) heroi.vy += 3.5;
+  }
+}
+
+function moveEixo(eixo, d){
+  if (!d) return;
+  const h = heroi;
+  h[eixo] += d;
+  for (const p of nivel.predios){
+    if (!dentro(h.x, h.y, h.z, p)) continue;
+    if (eixo === "x"){ h.x = d > 0 ? p.x0 - R : p.x1 + R; h.vx = 0; }
+    else { h.z = d > 0 ? p.z0 - R : p.z1 + R; h.vz = 0; }
+  }
+  const lim = nivel.tam - R;
+  if (h[eixo] < R){ h[eixo] = R; h["v"+eixo] = 0; }
+  if (h[eixo] > lim){ h[eixo] = lim; h["v"+eixo] = 0; }
+}
+function moveY(d){
+  const h = heroi;
+  h.y += d;
+  h.noChao = false;
+  if (d < 0) for (const p of nivel.predios){
+    if (dentro(h.x, h.y, h.z, p)){ h.y = p.h; h.vy = 0; h.noChao = true; }
+  }
+  if (h.y <= 0){ h.y = 0; h.vy = Math.max(h.vy, 0); h.noChao = true; }
+  if (h.y > 55){ h.y = 55; h.vy = Math.min(h.vy, 0); }
+}
+
+function passo(dt){
+  relogio += dt;
+  if (!boss) tempo -= dt;
+
+  const h = heroi;
+  h.golpeAnim = Math.max(0, h.golpeAnim - dt);
+  h.dashTempo = Math.max(0, h.dashTempo - dt);
+  h.dashRecarga = Math.max(0, h.dashRecarga - dt);
+  h.cdPuxar = Math.max(0, h.cdPuxar - dt);
+  h.cdVoar = Math.max(0, h.cdVoar - dt);
+  h.cdBomba = Math.max(0, h.cdBomba - dt);
+  h.cdEstilingue = Math.max(0, h.cdEstilingue - dt);
+  h.cdChoque = Math.max(0, h.cdChoque - dt);
+
+  for (const f of feixesTeia) f.t -= dt;
+  feixesTeia = feixesTeia.filter(f => f.t > 0);
+
+  if (pedidoPuxar){ pedidoPuxar = false; puxaoDeTeia(); if (estado !== "jogando") return; }
+  if (pedidoVoar){ pedidoVoar = false; impulsoNoInimigo(); }
+  if (pedidoBomba){ pedidoBomba = false; lancaBombaTeia(); }
+  if (pedidoEstilingue){ pedidoEstilingue = false; estilingueAereo(); }
+  if (pedidoChoque){ pedidoChoque = false; disparaTeiaChoque(); if (estado !== "jogando") return; }
+
+  const [lado, frente] = entradaMovimento();
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
+  const mx = s*frente - c*lado, mz = c*frente + s*lado;
+  const forca = Math.hypot(mx, mz);
+
+  if (pedidoEsquiva){
+    pedidoEsquiva = false;
+    if (h.dashRecarga <= 0 && !corda){
+      h.dashTempo = 0.24;
+      h.dashRecarga = 0.7;
+      const dirX = forca > 0.1 ? mx / forca : Math.sin(h.ang);
+      const dirZ = forca > 0.1 ? mz / forca : Math.cos(h.ang);
+      h.dashVx = dirX * 27;
+      h.dashVz = dirZ * 27;
+      h.ang = Math.atan2(dirX, dirZ);
+      bip(620, 320, 0.11, "sine", 0.06);
+    }
+  }
+
+  if (pedidoCorda){ if (seguraCorda()) lancaCorda(); pedidoCorda = false; }
+  if (corda && !seguraCorda()) soltaCorda();
+
+  if (pedidoPulo){ h.bufPulo = 0.12; pedidoPulo = false; }
+  h.coiote = h.noChao ? 0.1 : Math.max(0, h.coiote - dt);
+  h.bufPulo = Math.max(0, h.bufPulo - dt);
+  if (h.bufPulo > 0 && h.coiote > 0 && !corda){
+    h.vy = 13.5; h.noChao = false; h.coiote = 0; h.bufPulo = 0;
+    bip(260, 520, 0.12);
+  }
+
+  if (h.zipAlvo && h.zipTempo > 0){
+    h.zipTempo -= dt;
+    const t = h.zipAlvo.obj;
+    const dx = t.x - h.x, dy = (t.y + 0.8) - h.y, dz = t.z - h.z;
+    const d3 = Math.hypot(dx, dy, dz) || 1;
+    const spd = 38;
+    h.vx = (dx / d3) * spd;
+    h.vy = (dy / d3) * spd;
+    h.vz = (dz / d3) * spd;
+    h.ang = Math.atan2(dx, dz);
+    if (h.zipTempo <= 0 || d3 < 1.8) h.zipAlvo = null;
+  } else if (h.dashTempo > 0){
+    h.vx = h.dashVx;
+    h.vz = h.dashVz;
+  } else if (corda){
+    const imp = 23 + upgrades.alcance * 4;
+    h.vx += mx*imp*dt; h.vz += mz*imp*dt;
+    const k = 1 - 0.12*dt; h.vx *= k; h.vz *= k;
+  } else if (h.noChao){
+    let dx = mx*10.5 - h.vx, dz = mz*10.5 - h.vz;
+    const m = Math.hypot(dx,dz), max = 75*dt;
+    if (m > max){ dx *= max/m; dz *= max/m; }
+    h.vx += dx; h.vz += dz;
+  } else if (forca > 0.05){
+    const ux = mx/forca, uz = mz/forca, ao = h.vx*ux + h.vz*uz, alvo = 10.5*Math.min(1,forca);
+    if (ao < alvo){ const a = Math.min(34*dt, alvo-ao); h.vx += ux*a; h.vz += uz*a; }
+  } else {
+    const k = 1 - 0.25*dt; h.vx *= k; h.vz *= k;
+  }
+  if (!h.zipAlvo) h.vy -= GRAV*dt;
+
+  h.parede = forca > 0.2 && noSolido(h.x + mx/forca*0.15, h.y, h.z + mz/forca*0.15);
+  if (h.parede && seguraPulo() && !corda) h.vy = 10;
+
+  const vel = Math.hypot(h.vx, h.vy, h.vz);
+  if (vel > 42){ h.vx *= 42/vel; h.vy *= 42/vel; h.vz *= 42/vel; }
+  let nx = h.x + h.vx*dt, ny = h.y + h.vy*dt, nz = h.z + h.vz*dt;
+
+  if (corda){
+    corda.meta = limita(corda.meta, 5, corda.p.y - 2);
+    corda.L += limita(corda.meta - corda.L, -16*dt, 16*dt);
+    const rx = nx - corda.p.x, ry = ny + 1 - corda.p.y, rz = nz - corda.p.z, d = Math.hypot(rx,ry,rz);
+    if (d > corda.L){
+      const ux = rx/d, uy = ry/d, uz = rz/d;
+      const corr = Math.min(d - corda.L, 0.3);
+      nx -= ux*corr; ny -= uy*corr; nz -= uz*corr;
+      const radial = h.vx*ux + h.vy*uy + h.vz*uz;
+      if (radial > 0){ h.vx -= radial*ux; h.vy -= radial*uy; h.vz -= radial*uz; }
+    }
+  }
+
+  moveEixo("x", nx - h.x);
+  moveEixo("z", nz - h.z);
+  moveY(ny - h.y);
+
+  const hv = Math.hypot(h.vx, h.vz);
+  if (forca > 0.1 && h.dashTempo <= 0 && !h.zipAlvo) h.ang += voltaAng(Math.atan2(mx,mz) - h.ang)*Math.min(1, 14*dt);
+  else if (hv > 2 && h.dashTempo <= 0 && !h.zipAlvo) h.ang += voltaAng(Math.atan2(h.vx,h.vz) - h.ang)*Math.min(1, 8*dt);
+  if (h.noChao && hv > 0.5) h.passo += hv*dt*1.4;
+  h.invencivel = Math.max(0, h.invencivel - dt);
+
+  const gira = (temTecla("giraE")?1:0) - (temTecla("giraD")?1:0);
+  if (gira){ cam.yaw = voltaAng(cam.yaw + gira*2.2*dt); cam.olhar = 0; }
+  cam.olhar += dt;
+  if (!travado() && !arrasto && cam.olhar > 1.5 && frente > 0.3 && hv > 4){
+    const dif = voltaAng(Math.atan2(h.vx,h.vz) - cam.yaw);
+    if (Math.abs(dif) < 2) cam.yaw = voltaAng(cam.yaw + dif*Math.min(1, 1.2*dt));
+  }
+
+  passoPuxaoAnimado(dt);
+  if (estado !== "jogando") return;
+
+  passoBandidos(dt);
+  if (boss) passoBoss(dt);
+  passoBombasTeia(dt);
+  passoTiros(dt);
+  passoOndas(dt);
+
+  for (const t of textos){ t.t -= dt; t.y += 1.4*dt; }
+  textos = textos.filter(t => t.t > 0);
+
+  if (estado !== "jogando") return;
+  if (h.vidas <= 0) perde("Você ficou sem vidas.");
+  else if (!boss && tempo <= 0){ tempo = 0; perde("O tempo acabou e os bandidos fugiram."); }
+}
+
+function texto(x, y, z, msg, cor){
+  textos = textos.filter(t => t.msg !== msg);
+  textos.push({x, y, z, msg, cor, t:1.5});
+}
+
+function passoBandidos(dt){
+  const h = heroi;
+  for (const b of nivel.bandidos){
+    if (b.preso){ b.sumindo = Math.max(0, b.sumindo - dt); continue; }
+    if (b.sendoPuxado) continue;
+
+    b.imune = Math.max(0, b.imune - dt);
+    b.atordoado = Math.max(0, b.atordoado - dt);
+
+    if (b.atordoado <= 0){
+      const comp = Math.hypot(b.bx-b.ax, b.bz-b.az);
+      if (b.aviso <= 0) b.u += b.sentido*b.vel*dt/comp;
+      if (b.u < 0){ b.u = 0; b.sentido = 1; }
+      if (b.u > 1){ b.u = 1; b.sentido = -1; }
+      b.x = b.ax + (b.bx-b.ax)*b.u; b.z = b.az + (b.bz-b.az)*b.u;
+      b.ang = Math.atan2((b.bx-b.ax)*b.sentido, (b.bz-b.az)*b.sentido);
+    }
+
+    const dx = h.x-b.x, dz = h.z-b.z;
+
+    if (b.tipo === "atira" && b.atordoado <= 0){
+      const dy = (h.y+1) - (b.y+1.7), d = Math.hypot(dx,dy,dz);
+      if (b.aviso > 0){
+        b.ang = Math.atan2(dx,dz);
+        b.aviso -= dt;
+        if (b.aviso <= 0){
+          const t = limita(d/20, 0.5, 1.2);
+          tiros.push({x:b.x, y:b.y+1.7, z:b.z, vx:dx/t, vy:dy/t + 0.5*18*t, vz:dz/t, vida:3});
+          b.recarga = 2.8;
+          bip(220, 120, 0.1, "sawtooth", 0.03);
+        }
+      } else {
+        b.recarga -= dt;
+        if (b.recarga <= 0 && d < 24 && raio([b.x,b.y+1.7,b.z], [h.x,h.y+1,h.z]) === 1) b.aviso = 0.7;
+      }
+    }
+
+    if (b.imune <= 0 && Math.hypot(dx,dz) < 1.4 && h.y < b.y + 1.9 && h.y + ALT > b.y){
+      const rapido = Math.hypot(h.vx, h.vz) > 13 || !!h.zipAlvo || b.atordoado > 0;
+      const porCima = h.vy < -4 && h.y > b.y + 0.7;
+      h.ang = Math.atan2(-dx, -dz);
+      b.ang = Math.atan2(dx, dz);
+      iniciaDuelo(b, rapido || porCima);
+      return;
+    }
+  }
+}
+function prende(b){
+  b.preso = true; b.sumindo = 1.2;
+  const basePts = b.tipo === "comum" ? 100 : b.tipo === "atira" ? 200 : 350;
+  pontos += basePts * combo;
+  bip(660, 1320, 0.22);
+}
+
+function passoTiros(dt){
+  const h = heroi;
+  for (const t of tiros){
+    t.vida -= dt;
+    if (!t.boss) t.vy -= 18*dt;
+    const antes = [t.x,t.y,t.z];
+    t.x += t.vx*dt; t.y += t.vy*dt; t.z += t.vz*dt;
+    if (t.y < 0 || raio(antes, [t.x,t.y,t.z], -0.05) < 1) t.vida = 0;
+    if (t.vida > 0 && Math.hypot(t.x-h.x, t.z-h.z) < R+0.5 && t.y > h.y-0.2 && t.y < h.y+ALT+0.2){
+      t.vida = 0;
+      if (h.invencivel <= 0 && h.dashTempo <= 0 && !h.zipAlvo){
+        causaDanoHeroi(t.x - t.vx, t.z - t.vz, t.boss ? "MÍSSIL AÉREO! -1 Vida" : "Pedrada! -1 Vida");
+      }
+    }
+  }
+  tiros = tiros.filter(t => t.vida > 0);
+}
+
+/* ---------- telas ---------- */
+function mostraTela(titulo, corpo, acoes){
+  const c = $("caixa");
+  c.innerHTML = `<h1 id="tTitulo">${titulo}</h1>${corpo}<div class="acoes"></div>`;
+  const area = c.querySelector(".acoes");
+  acoes.forEach(([rotulo, fn], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = rotulo;
+    if (i === 0) b.className = "principal";
+    b.addEventListener("click", () => { ligaAudio(); b.blur(); fn(); });
+    area.appendChild(b);
+  });
+  $("tela").hidden = false;
+  $("toque").classList.remove("ativo");
+  if (travado()) document.exitPointerLock();
+  const p = area.querySelector("button");
+  if (p) p.focus({preventScroll:true});
+}
+function escondeTela(){
+  $("tela").hidden = true;
+  $("toque").classList.add("ativo");
+}
+function telaInicio(){
+  estado = "inicio";
+  mostraTela("Aranha da Vizinhança 3D",
+    `<p>Balance pelos prédios como o <b>Aranha da Vizinhança</b>, capture os bandidos nos <b>Duelos Matemáticos</b>, decida o destino deles e derrote os <b>Chefes Aéreos</b>!</p>
+     <dl class="so-teclado">
+       <dt>Shift, E ou Clique</dt><dd>balançar na teia pelos drones</dd>
+       <dt>T / G / R / F</dt><dd><b>T:</b> puxar inimigo &bull; <b>G:</b> voar no alvo &bull; <b>R:</b> bomba de teia &bull; <b>F:</b> estilingue</dd>
+       <dt>Q ou Botão Direito</dt><dd>esquiva acrobática (desvia da barragem do Chefe!)</dd>
+       <dt>B / V / 1-4</dt><dd><b>B:</b> Loja &bull; <b>V:</b> Teia de Choque &bull; <b>1-4:</b> responder duelos</dd>
+     </dl>
+     <dl class="so-toque">
+       <dt>TEIA / PUXAR / VOAR</dt><dd>balançar, puxar inimigos e voar até o Chefe Aéreo</dd>
+       <dt>BOMBA / ESTIL. / Loja</dt><dd>use poderes especiais e compre melhorias na loja</dd>
+     </dl>
+     ${recorde ? `<p>Seu recorde: <b>${recorde}</b> pontos</p>` : ""}`,
+    [["Jogar", () => { pontosNoInicio = 0; iniciaFase(0); if (!jogo.classList.contains("touch")) travaMouse(); }]]);
+}
+function pausa(){
+  estado = "pausa"; soltaTudo();
+  mostraTela("Pausa", `<p>Fase ${fase+1}: ${nivel.def.nome}</p>`,
+    [["Continuar", continua], ["Loja de Melhorias", abreLoja], ["Reiniciar fase", () => iniciaFase(fase)]]);
+}
+function continua(){
+  soltaTudo(); corda = null; estado = "jogando"; escondeTela();
+  if (!jogo.classList.contains("touch")) travaMouse();
+}
+function vence(){
+  const bonus = Math.ceil(Math.max(0,tempo))*10 + Math.max(0,heroi.vidas)*150;
+  pontos += bonus;
+  estado = fase < FASES.length - 1 ? "vitoria" : "final";
+  soltaTudo(); atualizaHud();
+  bip(520, 1040, 0.4, "triangle", 0.08);
+  const novo = salvaRecorde();
+  const resumo = `<p>Chefe Aéreo derrotado! Bônus de tempo e vidas: <b>${bonus}</b></p><p>Total: <b>${pontos}</b> pontos${novo ? ". Novo recorde!" : ""}</p>`;
+  if (estado === "vitoria"){
+    pontosNoInicio = pontos;
+    mostraTela("Fase concluída", resumo,
+      [["Próxima fase", () => { iniciaFase(fase+1); if (!jogo.classList.contains("touch")) travaMouse(); }]]);
+  } else {
+    mostraTela("Vizinhança Segura!", `<p>Você derrotou todos os Chefes Aéreos e protegeu a cidade inteira.</p>${resumo}`,
+      [["Jogar de novo", () => {
+        pontosNoInicio = 0;
+        upgrades.alcance = upgrades.tempoDuelo = upgrades.vidaMax = upgrades.danoTeia = 0;
+        upgrades.teiaChoque = false;
+        $("slotChoque").hidden = true;
+        $("btnToqueChoque").hidden = true;
+        iniciaFase(0);
+      }]]);
+  }
+}
+function perde(motivo){
+  estado = "derrota";
+  fechaPainelDuelo();
+  $("bossHud").hidden = true;
+  soltaTudo(); atualizaHud();
+  salvaRecorde();
+  mostraTela("Missão falhou", `<p>${motivo}</p>`,
+    [["Tentar de novo", () => iniciaFase(fase)], ["Menu", () => { pontosNoInicio = 0; prepara(); }]]);
+}
+
+$("bLoja").addEventListener("click", e => {
+  e.currentTarget.blur();
+  abreLoja();
+});
+$("bPausa").addEventListener("click", e => {
+  e.currentTarget.blur();
+  if (estado === "jogando") pausa(); else if (estado === "pausa") continua();
+});
+$("bSom").addEventListener("click", e => {
+  som = !som; ligaAudio();
+  e.currentTarget.textContent = som ? "Som: sim" : "Som: não";
+  e.currentTarget.blur();
+});
+
+const hudCache = {};
+function poe(id, v){ if (hudCache[id] !== v){ hudCache[id] = v; $(id).textContent = v; } }
+function atualizaSlot(slotId, stId, cd){
+  const el = $(slotId), st = $(stId);
+  if (!el || el.hidden) return;
+  if (cd > 0){
+    el.classList.remove("pronto"); el.classList.add("recarga");
+    st.textContent = `${cd.toFixed(1)}s`;
+  } else {
+    el.classList.add("pronto"); el.classList.remove("recarga");
+    st.textContent = "Pronto";
+  }
+}
+function atualizaHud(){
+  const n = Math.max(0, heroi.vidas);
+  const m = maxVidas();
+  poe("vidas", "♥".repeat(n) + "♡".repeat(Math.max(0, m - n)));
+  poe("presos", boss ? "CHEFE AÉREO" : `${nivel.bandidos.filter(b => b.preso).length}/${nivel.bandidos.length}`);
+  poe("tempo", boss ? "∞" : String(Math.ceil(Math.max(0, tempo))));
+  poe("pontos", String(pontos));
+
+  atualizaSlot("slotPuxar", "stPuxar", heroi.cdPuxar);
+  atualizaSlot("slotVoar", "stVoar", heroi.cdVoar);
+  atualizaSlot("slotBomba", "stBomba", heroi.cdBomba);
+  atualizaSlot("slotEstilingue", "stEstilingue", heroi.cdEstilingue);
+  atualizaSlot("slotChoque", "stChoque", heroi.cdChoque);
+
+  const cEl = $("comboHud");
+  if (combo > 1){
+    cEl.style.display = "inline";
+    cEl.textContent = `COMBO ${combo}x`;
+  } else {
+    cEl.style.display = "none";
+  }
+}
+
+/* ---------- câmera ---------- */
+let cssW = 800, cssH = 600, dpr = 1;
+const matriz = new Float32Array(16);
+function redimensiona(){
+  cssW = Math.max(1, jogo.clientWidth); cssH = Math.max(1, jogo.clientHeight);
+  dpr = Math.min(jogo.classList.contains("touch") ? 1.5 : 2, window.devicePixelRatio || 1);
+  for (const cv of [c3, c2]){ cv.width = Math.round(cssW*dpr); cv.height = Math.round(cssH*dpr); }
+}
+function ajustaCamera(k){
+  const h = heroi;
+  cam.shake = Math.max(0, cam.shake - k * 0.12);
+  const sx = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.4 : 0;
+  const sy = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.4 : 0;
+
+  if (estado === "duelo" && dueloAtivo){
+    const alvoObj = dueloAtivo.isBoss ? boss : dueloAtivo.bandido;
+    const mx = (h.x + alvoObj.x)/2, mz = (h.z + alvoObj.z)/2, my = Math.max(h.y, alvoObj.y) + 1.8;
+    const angPerp = Math.atan2(alvoObj.x - h.x, alvoObj.z - h.z) + Math.PI/2.4;
+    const distDuelo = dueloAtivo.isBoss ? 7.4 : 5.2;
+    const alvoD = [mx, my, mz];
+    const olhoD = [mx + Math.sin(angPerp)*distDuelo, my + 1.4, mz + Math.cos(angPerp)*distDuelo];
+    for (let i=0; i<3; i++){
+      cam.alvo[i] += (alvoD[i] - cam.alvo[i]) * Math.min(1, k*1.5);
+      cam.olho[i] += (olhoD[i] - cam.olho[i]) * Math.min(1, k*1.5);
+    }
+    return;
+  }
+
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const alvo = [h.x + sx, h.y + 2.3 + sy, h.z];
+  const querido = cssH > cssW ? 13 : 11;
+  const olho = [alvo[0] - Math.sin(cam.yaw)*cp*querido, Math.max(0.5, alvo[1] + sp*querido), alvo[2] - Math.cos(cam.yaw)*cp*querido];
+  const livre = raio(alvo, olho, 0.35);
+  const meta = livre < 1 ? Math.max(1.6, querido*livre - 0.15) : querido;
+  cam.dist = meta < cam.dist ? meta : cam.dist + (meta - cam.dist)*Math.min(1, k*0.6);
+  const f = cam.dist/querido;
+  cam.alvo = alvo;
+  cam.olho = [0,1,2].map(i => alvo[i] + (olho[i]-alvo[i])*f);
+}
+function calculaMatriz(){
+  const e = cam.olho;
+  const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  const t = estado === "duelo"
+    ? cam.alvo
+    : [cam.alvo[0] + fx*3, cam.alvo[1] + 1.2, cam.alvo[2] + fz*3];
+  let f = [t[0]-e[0], t[1]-e[1], t[2]-e[2]];
+  const fm = Math.hypot(...f) || 1; f = f.map(v => v/fm);
+  let s = [-f[2], 0, f[0]];
+  const sm = Math.hypot(...s) || 1; s = s.map(v => v/sm);
+  const u = [s[1]*f[2]-s[2]*f[1], s[2]*f[0]-s[0]*f[2], s[0]*f[1]-s[1]*f[0]];
+  const vista = [s[0],u[0],-f[0],0, s[1],u[1],-f[1],0, s[2],u[2],-f[2],0,
+    -(s[0]*e[0]+s[1]*e[1]+s[2]*e[2]), -(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]), f[0]*e[0]+f[1]*e[1]+f[2]*e[2], 1];
+  const asp = cssW/cssH, fovy = (asp < 1 ? 82 : 66)*Math.PI/180, g = 1/Math.tan(fovy/2), perto = 0.3, longe = 600;
+  const proj = [g/asp,0,0,0, 0,g,0,0, 0,0,(longe+perto)/(perto-longe),-1, 0,0,2*longe*perto/(perto-longe),0];
+  for (let c=0; c<4; c++) for (let l=0; l<4; l++){
+    let v = 0; for (let k=0; k<4; k++) v += proj[k*4+l]*vista[c*4+k];
+    matriz[c*4+l] = v;
+  }
+}
+function projeta(x,y,z){
+  const m = matriz;
+  const w = m[3]*x + m[7]*y + m[11]*z + m[15];
+  const px = (m[0]*x + m[4]*y + m[8]*z + m[12]), py = (m[1]*x + m[5]*y + m[9]*z + m[13]);
+  const q = w > 0.1 ? w : 0.1;
+  return {x:(px/q*0.5+0.5)*cssW, y:(0.5-py/q*0.5)*cssH, frente:w > 0.1};
+}
+
+/* ---------- desenho ---------- */
+const movel = new Malha(2600);
+
+function boneco(x, y, z, ang, escala){
+  const s = Math.sin(ang), c = Math.cos(ang);
+  const ponto = (lx,ly,lz) => [x + (c*lx + s*lz)*escala, y + ly*escala, z + (-s*lx + c*lz)*escala];
+  return {
+    caixa(lx,ly,lz, sx,sy,sz, cor, br=0){
+      const e = escala/2;
+      movel.caixaEixos(ponto(lx,ly,lz), [c*sx*e,0,-s*sx*e], [0,sy*e,0], [s*sz*e,0,c*sz*e], cor, br);
+    },
+    barra(a, b, esp, cor, br=0){ movel.barra(ponto(...a), ponto(...b), esp*escala, cor, br); },
+    ponto
+  };
+}
+
+function desenhaHeroi(){
+  const h = heroi;
+  if (h.invencivel > 0.5 && Math.floor(h.invencivel*12) % 2) return;
+  const b = boneco(h.x, h.y, h.z, h.ang, 1);
+  const correndo = h.noChao && Math.hypot(h.vx,h.vz) > 0.5;
+  const a = h.dashTempo > 0 || h.zipAlvo ? 0.65 : correndo ? Math.sin(h.passo)*0.48 : (h.noChao ? 0 : 0.38);
+
+  const vermelho = h.dashTempo > 0 ? "#4ce895" : "#e62429";
+  const azul = "#1d4ed8";
+  const bri = h.dashTempo > 0 ? 0.75 : 0.18;
+
+  b.barra([-0.17,0.82,0], [-0.19,0.38,a*0.6], 0.25, azul, bri);
+  b.barra([-0.19,0.38,a*0.6], [-0.19,0.05,a], 0.25, vermelho, bri);
+  b.barra([ 0.17,0.82,0], [ 0.19,0.38,-a*0.6], 0.25, azul, bri);
+  b.barra([ 0.19,0.38,-a*0.6], [ 0.19,0.05,-a], 0.25, vermelho, bri);
+
+  b.caixa(0,1.16,0, 0.52,0.72,0.38, vermelho, bri);
+  b.caixa(-0.30,1.14,0, 0.12,0.66,0.36, azul, bri);
+  b.caixa( 0.30,1.14,0, 0.12,0.66,0.36, azul, bri);
+  b.caixa(0,0.84,0, 0.66,0.10,0.40, vermelho, bri);
+  b.caixa(0,1.26,0.20, 0.14,0.18,0.02, "#111118", 0.4);
+  b.caixa(0,1.26,0.20, 0.26,0.05,0.02, "#111118", 0.4);
+  b.caixa(0,1.24,-0.20, 0.18,0.22,0.02, "#111118", 0.4);
+
+  if (puxandoAtivo){
+    // Pose puxando a teia com as duas mãos!
+    b.barra([-0.35,1.42,0], [-0.15,1.45,0.55], 0.17, vermelho, bri);
+    b.barra([ 0.35,1.42,0], [ 0.15,1.45,0.55], 0.17, vermelho, bri);
+    const bd = puxandoAtivo.bandido;
+    const mao = b.ponto(0, 1.45, 0.55);
+    const alvoP = [bd.x, bd.y + 1.1, bd.z];
+    const fimFio = puxandoAtivo.faseAnim === "lancando"
+      ? [mao[0] + (alvoP[0]-mao[0])*puxandoAtivo.progresso,
+         mao[1] + (alvoP[1]-mao[1])*puxandoAtivo.progresso,
+         mao[2] + (alvoP[2]-mao[2])*puxandoAtivo.progresso]
+      : alvoP;
+    movel.barra(mao, fimFio, 0.11, "#70d6ff", 1);
+    movel.caixa(fimFio[0], fimFio[1], fimFio[2], 0.34, 0.34, 0.34, "#ffffff", 1);
+  } else if (estado === "duelo" || h.golpeAnim > 0){
+    const soco = h.golpeAnim > 0 ? 0.88 : 0.42;
+    b.barra([-0.4,1.42,0], [-0.45,1.5,0.4], 0.17, vermelho, bri);
+    b.barra([ 0.4,1.42,0], [ 0.25,1.55,soco], 0.17, vermelho, bri);
+    if (h.golpeAnim > 0) b.caixa(0.25, 1.55, soco + 0.25, 0.36, 0.36, 0.36, "#ffffff", 1);
+  } else if (corda){
+    b.barra([-0.4,1.4,0], [-0.55,0.9,-a], 0.17, vermelho, bri);
+    movel.barra(b.ponto(0.4,1.42,0), b.ponto(0.3,2.15,0.15), 0.17, vermelho, bri);
+    movel.barra(b.ponto(0.3,2.15,0.15), [corda.p.x, corda.p.y-0.5, corda.p.z], 0.08, "#ffffff", 1);
+  } else {
+    b.barra([-0.4,1.42,0], [-0.5,0.85,-a], 0.17, vermelho, bri);
+    b.barra([ 0.4,1.42,0], [ 0.5,0.85,a], 0.17, vermelho, bri);
+  }
+
+  b.caixa(0,1.74,0, 0.42,0.44,0.40, vermelho, bri);
+  b.caixa(-0.10,1.76,0.205, 0.13,0.11,0.02, "#111118", 0.5);
+  b.caixa( 0.10,1.76,0.205, 0.13,0.11,0.02, "#111118", 0.5);
+  b.caixa(-0.10,1.76,0.215, 0.09,0.07,0.02, "#ffffff", 1);
+  b.caixa( 0.10,1.76,0.215, 0.09,0.07,0.02, "#ffffff", 1);
+}
+
+function desenhaBoss(){
+  if (!boss || boss.estado === "morto") return;
+  const bs = boss;
+  const b = boneco(bs.x, bs.y, bs.z, bs.ang, bs.escala);
+  const br = bs.flashDano > 0 ? 1 : (bs.furia ? 0.5 : 0.2);
+  const corArmadura = bs.flashDano > 0 ? "#ffffff" : (bs.furia ? "#9c27b0" : bs.cor);
+
+  b.caixa(0, 0.05, 0.1, 2.2, 0.14, 0.9, "#363b4e", 0.4);
+  b.caixa(-0.95, 0.12, -0.1, 0.55, 0.22, 0.7, bs.estado === "telegrafando" || bs.estado === "contraAtaque" ? "#ff4d5e" : "#00d2ff", 1);
+  b.caixa( 0.95, 0.12, -0.1, 0.55, 0.22, 0.7, bs.estado === "telegrafando" || bs.estado === "contraAtaque" ? "#ff4d5e" : "#00d2ff", 1);
+
+  b.barra([-0.24,0.85,0], [-0.28,0.14, 0.15], 0.30, bs.cor2, br);
+  b.barra([ 0.24,0.85,0], [ 0.28,0.14,-0.15], 0.30, bs.cor2, br);
+
+  b.caixa(0, 1.28, 0, 0.9, 0.85, 0.54, corArmadura, br);
+  b.caixa(-0.95, 1.45, -0.2, 1.1, 0.12, 0.45, bs.cor2, 0.35);
+  b.caixa( 0.95, 1.45, -0.2, 1.1, 0.12, 0.45, bs.cor2, 0.35);
+
+  const ergue = bs.estado === "telegrafando" || bs.estado === "contraAtaque" ? 2.1 : 1.15;
+  b.barra([-0.55,1.45,0], [-0.68, ergue, 0.35], 0.22, bs.cor2, br);
+  b.barra([ 0.55,1.45,0], [ 0.68, ergue, 0.35], 0.22, bs.cor2, br);
+
+  b.caixa(0, 1.90, 0, 0.46, 0.44, 0.44, "#181822", 0.2);
+  b.caixa(0, 1.92, 0.23, 0.34, 0.12, 0.03, bs.estado === "atordoamento" ? "#4ce895" : "#ffc83d", 1);
+
+  // Escudo visual girando ao redor do Boss quando está imune no contra-ataque!
+  if (bs.imuneTempo > 0){
+    for (let k=0; k<8; k++){
+      const g = k/8 * Math.PI*2 + relogio * 8;
+      b.caixa(Math.cos(g)*1.3, 1.2, Math.sin(g)*1.3, 0.24, 1.4, 0.08, "#48dbfb", 1);
+    }
+  }
+
+  if (bs.estado === "atordoamento"){
+    for (let k=0; k<6; k++){
+      const g = k/6 * Math.PI*2 + relogio * 6;
+      b.caixa(Math.cos(g)*0.65, 2.35, Math.sin(g)*0.65, 0.14, 0.14, 0.14, "#4ce895", 1);
+    }
+  }
+}
+
+function desenhaOndas(){
+  for (const o of ondas){
+    const segs = 28;
+    for (let k = 0; k < segs; k++){
+      const a0 = (k / segs) * Math.PI * 2;
+      const a1 = ((k + 1) / segs) * Math.PI * 2;
+      movel.barra(
+        [o.x + Math.cos(a0)*o.r, o.y || 0.28, o.z + Math.sin(a0)*o.r],
+        [o.x + Math.cos(a1)*o.r, o.y || 0.28, o.z + Math.sin(a1)*o.r],
+        0.35, o.cor, 1
+      );
+    }
+  }
+}
+
+function desenhaBandido(bd){
+  const some = bd.preso ? bd.sumindo/1.2 : 1;
+  const b = boneco(bd.x, bd.y + (1-some)*2, bd.z, bd.ang + (1-some)*9, Math.max(0.05, some)*1.05);
+  const a = bd.preso || bd.aviso > 0 || bd.atordoado > 0 || bd.sendoPuxado || estado === "duelo" ? 0 : Math.sin(relogio*8 + bd.ax)*0.3;
+  b.barra([-0.17,0.82,0], [-0.19,0.05,a], 0.27, "#26262e");
+  b.barra([ 0.17,0.82,0], [ 0.19,0.05,-a], 0.27, "#26262e");
+  for (let k=0; k<5; k++) b.caixa(0, 0.88+k*0.14, 0, 0.7,0.14,0.42, k%2 ? "#23232b" : "#eeeeee", 0.2);
+  const maos = bd.aviso > 0 ? 2.1 : 0.9;
+  b.barra([-0.42,1.42,0], [-0.55,0.9,-a], 0.18, "#d8d8d8");
+  b.barra([ 0.42,1.42,0], [ 0.55,maos,a], 0.18, "#d8d8d8");
+  b.caixa(0,1.74,0, 0.42,0.42,0.4, "#c98a60", 0.1);
+  b.caixa(0,1.77,0.02, 0.45,0.13,0.41, "#101014");
+  b.caixa(-0.09,1.77,0.23, 0.07,0.05,0.02, "#ffffff", 0.8);
+  b.caixa( 0.09,1.77,0.23, 0.07,0.05,0.02, "#ffffff", 0.8);
+  b.caixa(0,2.01,0, 0.48,0.18,0.46, bd.tipo === "atira" ? "#ff2d3f" : "#4a4a5c", bd.tipo === "atira" ? 0.6 : 0);
+  if (bd.tipo === "comum") b.caixa(0,1.15,-0.45, 0.55,0.6,0.45, "#a07c45", 0.15);
+  if (bd.tipo === "escudo" && bd.hp > 1){
+    b.caixa(0,1.05,0.55, 0.95,1.35,0.12, "#c3d0e4", 0.2);
+    b.caixa(0,1.05,0.62, 0.22,0.95,0.04, "#6d7f9e", 0.2);
+  }
+  if (bd.preso || bd.atordoado > 0){
+    b.caixa(0, 1.05, 0, 0.85, 1.35, 0.65, "#f2f5ff", 0.85);
+  }
+}
+function desenhaDrones(alvo){
+  for (const p of nivel.pontosCorda){
+    const y = p.y + Math.sin(relogio*2.5 + p.fase)*0.15;
+    movel.caixa(p.x, y+0.25, p.z, 1.3,0.45,1.3, "#e9eeff", 0.35);
+    movel.caixa(p.x, y+0.45, p.z, 3.2,0.12,0.2, "#aab6dd", 0.3);
+    movel.caixa(p.x, y+0.45, p.z, 0.2,0.12,3.2, "#aab6dd", 0.3);
+    for (const [ox,oz] of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){
+      const g = relogio*22 + ox + oz*2;
+      movel.barra([p.x+ox-Math.cos(g)*0.6, y+0.6, p.z+oz-Math.sin(g)*0.6], [p.x+ox+Math.cos(g)*0.6, y+0.6, p.z+oz+Math.sin(g)*0.6], 0.07, "#cfd8f5", 0.5);
+    }
+    movel.caixa(p.x, y-0.35, p.z, 0.55,0.55,0.55, "#ffffff", 1);
+    movel.caixa(p.x, y+0.75, p.z, 0.3,0.3,0.3, Math.floor(relogio*3 + p.fase)%2 ? "#ff4d5e" : "#3f9dff", 1);
+    if (p === alvo){
+      for (let k=0; k<10; k++){
+        const g = k/10*Math.PI*2 + relogio*2.5;
+        movel.caixa(p.x + Math.cos(g)*2.7, y-0.35, p.z + Math.sin(g)*2.7, 0.4,0.4,0.4, "#ffffff", 1);
+      }
+    }
+  }
+}
+function sombra(x, y, z, tam){
+  let base = 0;
+  for (const p of nivel.predios)
+    if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && p.h <= y + 0.1) base = Math.max(base, p.h);
+  movel.face(x, base + 0.07, z, tam,0,0, 0,0,tam, 0,1,0, "#0c0d1c", 0.6);
+}
+
+function desenha3D(){
+  if (!gl || gl.isContextLost()) return;
+  movel.n = 0;
+  const alvo = !corda && estado === "jogando" ? alvoCorda() : null;
+  desenhaDrones(alvo);
+  sombra(heroi.x, heroi.y, heroi.z, 0.45);
+  desenhaHeroi();
+  for (const b of nivel.bandidos){
+    if (b.preso && b.sumindo <= 0) continue;
+    sombra(b.x, b.y, b.z, 0.45);
+    desenhaBandido(b);
+  }
+  if (boss && boss.estado !== "morto"){
+    sombra(boss.x, boss.y, boss.z, 1.1);
+    desenhaBoss();
+  }
+  for (const f of feixesTeia){
+    movel.barra([f.ax, f.ay, f.az], [f.bx, f.by, f.bz], 0.12, f.cor || "#ffffff", 1);
+  }
+  for (const bm of bombasTeia){
+    movel.caixa(bm.x, bm.y, bm.z, 0.45, 0.45, 0.45, "#ffffff", 1);
+  }
+  desenhaOndas();
+  for (const t of tiros){
+    movel.caixa(t.x, t.y, t.z, t.boss ? 0.75 : 0.5, t.boss ? 0.75 : 0.5, t.boss ? 0.75 : 0.5, t.boss ? "#ff4d5e" : "#d8cfc4", t.boss ? 0.95 : 0.45);
+  }
+
+  gl.viewport(0, 0, c3.width, c3.height);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(uMat, false, matriz);
+  gl.uniform3fv(uOlho, cam.olho);
+  ligaBuffer(bufCidade);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCidade);
+  ligaBuffer(bufMovel);
+  gl.bufferData(gl.ARRAY_BUFFER, movel.d.subarray(0, movel.n), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, movel.n/FLOATS);
+}
+
+function desenha2D(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  if (estado === "inicio") return;
+  const topo = $("hud").offsetHeight + 6;
+  ctx.textAlign = "center"; ctx.lineJoin = "round";
+
+  ctx.font = "800 15px 'Barlow Condensed', sans-serif";
+  const alvos = boss && boss.estado !== "morto"
+    ? [{x:boss.x, y:boss.y+2.5, z:boss.z, label: boss.imuneTempo > 0 ? `CHEFE IMUNE (${boss.imuneTempo.toFixed(1)}s)` : `CHEFE AÉREO ${Math.round(Math.hypot(boss.x-heroi.x, boss.z-heroi.z))}m [G]`, cor: boss.imuneTempo > 0 ? "#48dbfb" : "#b86bff"}]
+    : nivel.bandidos.filter(b => !b.preso && !(dueloAtivo && dueloAtivo.bandido === b)).map(b => ({
+        x:b.x, y:b.y+3, z:b.z,
+        label:`${Math.round(Math.hypot(b.x-heroi.x, b.y-heroi.y, b.z-heroi.z))}m ${"■".repeat(b.hp)}`,
+        cor:b.tipo === "escudo" ? "#c3d0e4" : b.tipo === "atira" ? "#ffc83d" : "#ff4d5e"
+      }));
+
+  for (const a of alvos){
+    const q = projeta(a.x, a.y, a.z);
+    let x = q.x, y = q.y;
+    const naTela = q.frente && x > 18 && x < cssW-18 && y > topo+10 && y < cssH-24;
+    if (!naTela){
+      const dif = voltaAng(Math.atan2(a.x-cam.olho[0], a.z-cam.olho[2]) - cam.yaw);
+      let dx = -Math.sin(dif), dy = -Math.cos(dif)*0.8;
+      const k = Math.min((cssW/2-26)/Math.abs(dx || 1e-6), (cssH/2-110)/Math.abs(dy || 1e-6));
+      x = cssW/2 + dx*Math.max(0,k); y = limita(cssH/2 + dy*Math.max(0,k), topo+16, cssH-130);
+    }
+    ctx.fillStyle = a.cor;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y+7); ctx.lineTo(x-7, y-4); ctx.lineTo(x+7, y-4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(8,12,28,.85)";
+    ctx.strokeText(a.label, x, y-9); ctx.fillStyle = "#fff"; ctx.fillText(a.label, x, y-9);
+  }
+
+  ctx.font = "800 20px 'Barlow Condensed', sans-serif";
+  for (const t of textos){
+    const q = projeta(t.x, t.y, t.z);
+    if (!q.frente) continue;
+    const meia = ctx.measureText(t.msg).width/2 + 8;
+    const x = limita(q.x, meia, Math.max(meia, cssW-meia)), y = limita(q.y, topo+60, cssH-20);
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(8,12,28,.85)";
+    ctx.strokeText(t.msg, x, y); ctx.fillStyle = t.cor; ctx.fillText(t.msg, x, y);
+  }
+
+  if (estado === "duelo" || estado === "dialogo" || estado === "loja") return;
+
+  // minimapa
+  const raioM = Math.min(64, cssW*0.14, cssH*0.15), mx = cssW - raioM - 16, my = topo + raioM + 4;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(mx,my,raioM,0,Math.PI*2); ctx.fillStyle = "rgba(10,15,36,.78)"; ctx.fill(); ctx.clip();
+  const k = raioM*1.9/nivel.tam;
+  ctx.translate(mx,my); ctx.rotate(cam.yaw + Math.PI); ctx.scale(k,k); ctx.translate(-heroi.x,-heroi.z);
+  ctx.fillStyle = "rgba(130,150,215,.45)";
+  for (const p of nivel.predios) ctx.fillRect(p.x0, p.z0, p.x1-p.x0, p.z1-p.z0);
+  ctx.strokeStyle = "#ffc83d"; ctx.lineWidth = 1.5/k; ctx.strokeRect(0,0,nivel.tam,nivel.tam);
+  ctx.restore();
+  const noMapa = (wx,wz) => {
+    const a = cam.yaw + Math.PI, dx = (wx-heroi.x)*k, dz = (wz-heroi.z)*k;
+    let x = Math.cos(a)*dx - Math.sin(a)*dz, y = Math.sin(a)*dx + Math.cos(a)*dz;
+    const m = Math.hypot(x,y);
+    if (m > raioM-4){ x *= (raioM-4)/m; y *= (raioM-4)/m; }
+    return [mx+x, my+y];
+  };
+  for (const b of nivel.bandidos){
+    if (b.preso) continue;
+    const [x,y] = noMapa(b.x,b.z);
+    ctx.fillStyle = "#ff4d5e"; ctx.beginPath(); ctx.arc(x,y,3.8,0,Math.PI*2); ctx.fill();
+  }
+  if (boss && boss.estado !== "morto"){
+    const [x,y] = noMapa(boss.x, boss.z);
+    ctx.fillStyle = boss.imuneTempo > 0 ? "#48dbfb" : "#b86bff"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  const rumo = voltaAng(cam.yaw - heroi.ang);
+  ctx.save(); ctx.translate(mx,my); ctx.rotate(rumo);
+  ctx.fillStyle = "#e62429"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0,-7); ctx.lineTo(5,5); ctx.lineTo(-5,5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  if (joy){
+    ctx.strokeStyle = "rgba(190,205,255,.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 50, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = "rgba(230,36,41,.85)";
+    ctx.beginPath(); ctx.arc(joy.ox + joy.x*50, joy.oy - joy.y*50, 24, 0, Math.PI*2); ctx.fill();
+  }
+
+  if (estado === "jogando" && !boss){
+    const decorrido = nivel.def.tempo - tempo, toque = jogo.classList.contains("touch");
+    let aviso = "";
+    if (decorrido < 2.5) aviso = `Fase ${fase+1}: ${nivel.def.nome}`;
+    else if (heroi.parede && !seguraPulo()) aviso = toque ? "Segure PULO para escalar" : "Segure ESPAÇO para escalar";
+    else if (fase === 0 && !avisoCorda) aviso = toque ? "Segure TEIA para balançar ou PUXAR inimigos" : "SHIFT para balançar • T puxar • G voar no alvo • R bomba • F estilingue";
+    if (aviso){
+      ctx.font = "800 20px 'Barlow Condensed', sans-serif";
+      const y = cssH - (toque && cssH > cssW ? 160 : 62);
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(8,12,28,.85)";
+      ctx.strokeText(aviso, cssW/2, y); ctx.fillStyle = "#f2f5ff"; ctx.fillText(aviso, cssW/2, y);
+    }
+  }
+}
+
+/* ---------- laço principal ---------- */
+let anterior = null, sobra = 0;
+function quadro(agora){
+  requestAnimationFrame(quadro);
+  const dt = anterior === null ? 0 : limita((agora - anterior)/1000, 0, 0.1);
+  anterior = agora;
+
+  if (estado === "jogando"){
+    sobra += dt;
+    while (sobra >= PASSO && estado === "jogando"){ passo(PASSO); sobra -= PASSO; }
+    if (estado === "jogando") atualizaHud();
+  } else if (estado === "duelo" && dueloAtivo){
+    relogio += dt * 0.15;
+    heroi.golpeAnim = Math.max(0, heroi.golpeAnim - dt);
+    for (const t of textos){ t.t -= dt; t.y += 1.4*dt; }
+    textos = textos.filter(t => t.t > 0);
+
+    dueloAtivo.tempoRestante -= dt;
+    const pct = Math.max(0, dueloAtivo.tempoRestante / dueloAtivo.tempoMax);
+    const barra = $("dBarra");
+    barra.style.transform = `scaleX(${pct})`;
+    barra.style.background = pct >= 0.5
+      ? "linear-gradient(90deg, #4ce895, #ffc83d)"
+      : pct >= 0.25 ? "#ffc83d" : "#ff4d5e";
+
+    if (dueloAtivo.tempoRestante <= 0){
+      falhaDuelo("Tempo esgotado!");
+    }
+  } else {
+    sobra = 0;
+    if (estado === "inicio"){ relogio += dt; cam.yaw = voltaAng(cam.yaw + dt*0.12); cam.pitch = 0.55; }
+  }
+
+  ajustaCamera(Math.min(1, dt*12));
+  calculaMatriz();
+  desenha3D();
+  desenha2D();
+}
+
+function prepara(){
+  carrega(0); pontos = 0; combo = 1;
+  soltaTudo(); atualizaHud(); telaInicio();
+}
+function falhaGrafica(){
+  estado = "erro";
+  mostraTela("Sem gráficos 3D", "<p>Este navegador não conseguiu iniciar o WebGL. Atualize o navegador ou ligue a aceleração de hardware e abra o jogo de novo.</p>", []);
+}
+
+addEventListener("resize", redimensiona);
+if (window.ResizeObserver) new ResizeObserver(redimensiona).observe(jogo);
+c3.addEventListener("webglcontextlost", e => { e.preventDefault(); if (estado === "jogando") pausa(); });
+c3.addEventListener("webglcontextrestored", () => { iniciaGL(); enviaCidade(); });
+redimensiona();
+try {
+  if (!gl) throw new Error("sem WebGL");
+  iniciaGL();
+  prepara();
+  requestAnimationFrame(quadro);
+} catch(e){
+  console.warn(e);
+  falhaGrafica();
+}
+
+window.__patrulha = {
+  get estado(){ return estado; }, get heroi(){ return heroi; }, get nivel(){ return nivel; },
+  get boss(){ return boss; }, get corda(){ return corda; }, get tempo(){ return tempo; }, set tempo(v){ tempo = v; },
+  get fase(){ return fase; }, get pontos(){ return pontos; }, get teclas(){ return teclas; },
+  get duelo(){ return dueloAtivo; },
+  cam,
+  avanca(n){ for (let i = 0; i < n && estado === "jogando"; i++) passo(PASSO); atualizaHud(); },
+  tecla(codigo, apertada){ dispatchEvent(new KeyboardEvent(apertada ? "keydown" : "keyup", {code:codigo})); }
+};
+})();
+</script>
+
+</body></html>
